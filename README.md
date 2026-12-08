@@ -26,18 +26,18 @@ EnvMaster 是一个管理当前 macOS 用户环境变量的图形化工具。变
 
 ## 发布应用更新
 
-将通用 macOS DMG 上传到公开的 GitHub Release，再在公开的 GitHub Gist 中创建 `update.json`：
+安装包发布到 [envmaster-releases](https://github.com/Jarvis2018/envmaster-releases/releases)，客户端从 [GitHub Gist](https://gist.github.com/Jarvis2018/633b335ea0c208d644a8273f0696e2dd) 读取 `update.json`。清单示例：
 
 ```json
 {
   "version": "0.3.0",
   "minimumSupportedVersion": "0.2.0",
-  "downloadUrl": "https://github.com/你的账号/envmaster/releases/download/v0.3.0/EnvMaster_0.3.0_universal.dmg",
+  "downloadUrl": "https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.0/EnvMaster_0.3.0_universal.dmg",
   "notes": "更新说明"
 }
 ```
 
-把 Gist 的 Raw 地址填入 `src-tauri/tauri.conf.json` 的 `plugins.envmasterUpdates.feedUrl`，然后打包。使用 `https://gist.githubusercontent.com/你的账号/GIST_ID/raw/update.json` 这种格式。若 Raw 链接在 `raw/` 和文件名之间包含提交哈希，删掉这一级目录。之后更新同一份 Gist，既有客户端就会读取新的清单。先确认 Release 的 DMG 可以下载，再发布清单。
+打包前确认 `src-tauri/tauri.conf.json` 的 `plugins.envmasterUpdates.feedUrl` 指向不带提交哈希的 Raw 地址。每次发版先把 DMG 上传到 GitHub Release 并确认能下载，再编辑同一份 Gist。已接入该地址的客户端会读取新的清单。
 
 - `version` 是可下载的最新版本，须与 DMG 中的版本一致。`notes` 可以省略。
 - `minimumSupportedVersion` 可以省略。已安装版本低于它时，应用联网检查到新版后会显示强制更新弹窗。将最低支持版本设为最新版本，可以要求所有旧版升级。

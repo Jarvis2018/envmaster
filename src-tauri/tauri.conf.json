@@ -27,7 +27,7 @@
   },
   "plugins": {
     "envmasterUpdates": {
-      "feedUrl": null
+      "feedUrl": "https://gist.githubusercontent.com/Jarvis2018/633b335ea0c208d644a8273f0696e2dd/raw/update.json"
     }
   },
   "bundle": {
