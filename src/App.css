@@ -497,6 +497,38 @@ code, .mono { font-family: var(--mono); }
   font-weight: 500;
 }
 
+.skill-prompt {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.skill-prompt .integration-details { flex: 1 1 230px; }
+.skill-prompt .group-actions { margin-left: auto; }
+.skill-prompt .btn:not(.ghost):hover:not(:disabled) { background: var(--surface-hover); }
+
+.skill-settings { display: grid; gap: 10px; }
+.skill-destinations {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skill-destination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 8px;
+  font-size: 12px;
+}
+.skill-destination strong { font-weight: 600; }
+.skill-destination code { display: block; font-size: 11.5px; }
+.skill-destination code, .skill-destination span { color: var(--muted); }
+.skill-destination [data-state="failed"] { color: var(--danger-text); }
+.skill-destinations .feedback { margin-top: 4px; }
+.skill-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+
 .field { display: grid; gap: 4px; font-size: 12px; }
 
 .field input, .field textarea, .masked-field {
@@ -521,6 +553,19 @@ code, .mono { font-family: var(--mono); }
 }
 
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+
+.agent-input {
+  height: 100%;
+  overflow: auto;
+  padding: 22px;
+}
+
+.agent-input h1 { margin-bottom: 14px; font-size: 17px; font-weight: 650; }
+.agent-input form { display: grid; gap: 14px; }
+.agent-input-target { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.agent-input-target code { font-size: 14px; font-weight: 600; }
+.agent-input-target span { color: var(--muted); }
+.agent-input .agent-input-value { -webkit-text-security: disc; resize: none; }
 
 .feedback {
   padding: 8px 10px;

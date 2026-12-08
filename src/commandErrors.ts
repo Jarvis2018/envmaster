@@ -8,6 +8,7 @@ const englishErrors = new Map([
   ["无法找到用户目录。", "Couldn't find your home folder."],
   ["EnvMaster 的数据目录必须是实际的目录。", "EnvMaster's data folder must be a regular directory."],
   ["这个变量已存在。", "A variable with this name already exists."],
+  ["请输入变量值。", "Enter a value."],
   ["变量名须以字母或下划线开头，且只包含英文字母、数字或下划线。", "Variable names must start with a letter or underscore and contain only English letters, digits, or underscores."],
   ["这个变量名由 zsh 或 EnvMaster 用于管理会话。", "This name is reserved by zsh or EnvMaster."],
   ["变量值不能包含空字符。", "Variable values can't contain null characters."],

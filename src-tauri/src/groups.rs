@@ -10,6 +10,8 @@ use uuid::Uuid;
 
 use crate::user_env::validate_variable;
 
+pub(crate) mod project;
+
 const GROUPS_FILE: &str = "groups.json";
 const LEGACY_FILE: &str = "data.json";
 const GROUP_NOT_FOUND: &str = "找不到该分组。";
@@ -21,6 +23,12 @@ const INVALID_LEGACY: &str = "无法迁移旧版分组数据，请检查 EnvMast
 pub struct Group {
     id: String,
     name: String,
+}
+
+impl Group {
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
 }
 
 #[derive(Deserialize, Serialize)]
@@ -96,6 +104,10 @@ pub fn get(id: &str, key: &str) -> Result<String, String> {
         .ok_or_else(|| VARIABLE_NOT_FOUND.to_owned())
 }
 
+pub(crate) fn get_group(directory: &Path, id: &str) -> Result<Group, String> {
+    Ok(Store::open_at(directory)?.find(id)?.group.clone())
+}
+
 pub fn set(
     id: &str,
     original_key: Option<&str>,
@@ -160,8 +172,7 @@ struct Store {
 
 impl Store {
     fn open() -> Result<Self, String> {
-        let home = dirs::home_dir().ok_or("无法找到用户目录。")?;
-        Self::open_at(&home.join(".envmaster"))
+        Self::open_at(&data_directory()?)
     }
 
     fn open_at(directory: &Path) -> Result<Self, String> {
@@ -224,6 +235,11 @@ impl Store {
         let content = serde_json::to_vec_pretty(&self.groups).map_err(|_| "无法编码分组数据。")?;
         crate::files::write_private(&self.path, &content)
     }
+}
+
+pub(crate) fn data_directory() -> Result<PathBuf, String> {
+    let home = dirs::home_dir().ok_or("无法找到用户目录。")?;
+    Ok(home.join(".envmaster"))
 }
 
 fn group_name(name: &str) -> Result<&str, String> {
@@ -299,10 +315,10 @@ fn access_error(error: io::Error) -> String {
 mod tests {
     use super::*;
 
-    struct Fixture(PathBuf);
+    pub(super) struct Fixture(pub(super) PathBuf);
 
     impl Fixture {
-        fn new() -> Self {
+        pub(super) fn new() -> Self {
             let path = std::env::temp_dir().join(format!("envmaster-groups-{}", Uuid::new_v4()));
             fs::create_dir(&path).unwrap();
             Self(path)

@@ -21,6 +21,21 @@ interface Group {
   name: string;
 }
 
+type SkillInstallation = { client: string; directory: string } & (
+  | { state: "missing" | "installed" | "conflict" }
+  | { state: "failed"; error: string }
+);
+
+const skillPromptPreferenceKey = "envmaster.agentSkillPromptDismissed";
+
+function skillPromptWasDismissed() {
+  try {
+    return window.localStorage.getItem(skillPromptPreferenceKey) === "true";
+  } catch {
+    return false;
+  }
+}
+
 type Dialog =
   | { kind: "edit"; originalKey: string | null }
   | { kind: "delete"; key: string }
@@ -220,9 +235,19 @@ export default function App() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [agentSkills, setAgentSkills] = useState<SkillInstallation[] | null>(null);
+  const [agentSkillError, setAgentSkillError] = useState("");
+  const [installingSkill, setInstallingSkill] = useState(false);
+  const skillInstallAttempt = useRef(0);
+  const [skillPromptDismissed, setSkillPromptDismissed] = useState(skillPromptWasDismissed);
+  const [skillPromptCopied, setSkillPromptCopied] = useState(false);
   const updates = useAppUpdates();
 
   const activeGroup = groups?.find((group) => group.id === groupId);
+  const hasInstalledSkill = agentSkills?.some(({ state }) => state === "installed");
+  const canInstallSkill = agentSkills?.some(({ state }) => state === "missing" || state === "failed");
+  const showSkillPrompt = !skillPromptDismissed && !hasInstalledSkill
+    && agentSkills?.some(({ state }) => state === "missing");
   const search = query.trim().toLowerCase();
   const visibleKeys = keys?.filter((key) => key.toLowerCase().includes(search)) ?? [];
 
@@ -253,7 +278,11 @@ export default function App() {
       ? invoke<string[]>("list_user_env")
       : invoke<string[]>("list_group_env", { groupId });
     result
-      .then((list) => { if (current) setKeys(list); })
+      .then((list) => {
+        if (!current) return;
+        setKeys(list);
+        setListError("");
+      })
       .catch((error: unknown) => { if (current) setListError(errorMessage(error)); });
     return () => { current = false; };
   }, [groupId, loadAttempt]);
@@ -266,7 +295,32 @@ export default function App() {
     return () => { current = false; };
   }, [loadAttempt]);
 
+  useEffect(() => {
+    let current = true;
+    const attempt = skillInstallAttempt.current;
+    invoke<SkillInstallation[]>("agent_skill_status")
+      .then((status) => {
+        if (!current || skillInstallAttempt.current !== attempt) return;
+        setAgentSkills(status);
+        setAgentSkillError("");
+      })
+      .catch((error: unknown) => {
+        if (current && skillInstallAttempt.current === attempt) setAgentSkillError(errorMessage(error));
+      });
+    return () => { current = false; };
+  }, [settingsOpen, loadAttempt]);
+
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  useEffect(() => {
+    function refreshOnFocus() {
+      if (inFlight.current) return;
+      setRevealed(null);
+      setLoadAttempt((attempt) => attempt + 1);
+    }
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
+  }, []);
 
   function refresh() {
     setKeys(null);
@@ -309,6 +363,44 @@ export default function App() {
       inFlight.current = false;
       setBusy(false);
     }
+  }
+
+  function dismissSkillPrompt() {
+    setSkillPromptDismissed(true);
+    try {
+      window.localStorage.setItem(skillPromptPreferenceKey, "true");
+    } catch {
+      // Keep the prompt dismissed for this session.
+    }
+  }
+
+  function openSettings() {
+    setGroupMenu(null);
+    setRevealed(null);
+    setSkillPromptCopied(false);
+    setSettingsOpen(true);
+  }
+
+  function installSkill() {
+    void run(async () => {
+      skillInstallAttempt.current += 1;
+      setInstallingSkill(true);
+      try {
+        const status = await invoke<SkillInstallation[]>("install_agent_skill");
+        setAgentSkills(status);
+        if (status.some(({ state }) => state === "installed")) dismissSkillPrompt();
+      } finally {
+        setInstallingSkill(false);
+      }
+    }, setAgentSkillError);
+  }
+
+  function copySkillPrompt() {
+    void run(async () => {
+      const text = activeGroup ? t.agentSkillProjectExample : t.agentSkillGlobalExample;
+      await invoke("copy_text", { text });
+      setSkillPromptCopied(true);
+    }, setAgentSkillError);
   }
 
   function closeDialog() {
@@ -614,11 +706,7 @@ export default function App() {
           className="scope-button settings-button"
           aria-haspopup="dialog"
           disabled={busy}
-          onClick={() => {
-            setGroupMenu(null);
-            setRevealed(null);
-            setSettingsOpen(true);
-          }}
+          onClick={openSettings}
         >{t.settings}</button>
       </aside>
       <main className="content">
@@ -663,6 +751,24 @@ export default function App() {
                 onClick={() => changeIntegration(!integration.enabled)}
               >{integration.enabled ? t.disable : t.enableTerminalLoading}</button>
             )}
+          </section>
+        )}
+
+        {showSkillPrompt && (
+          <section className="integration skill-prompt" aria-labelledby="skill-prompt-title">
+            <div className="integration-details">
+              <div className="integration-heading">
+                <h2 id="skill-prompt-title">{t.agentSkillPromptTitle}</h2>
+              </div>
+              <p>{t.agentSkillPromptDescription}</p>
+            </div>
+            <div className="group-actions">
+              <button type="button" className="btn" disabled={busy} onClick={dismissSkillPrompt}>{t.later}</button>
+              <button type="button" className="btn ghost" aria-haspopup="dialog" disabled={busy} onClick={() => {
+                dismissSkillPrompt();
+                openSettings();
+              }}>{t.agentSkillGoToSettings}</button>
+            </div>
           </section>
         )}
 
@@ -760,7 +866,7 @@ export default function App() {
       )}
       {!updates.release && renderDialog()}
       {settingsOpen && !updates.release && (
-        <Modal title={t.settings} busy={false} onClose={() => setSettingsOpen(false)}>
+        <Modal title={t.settings} busy={busy} onClose={() => setSettingsOpen(false)}>
           <label className="integration language-setting">
             <span>{t.language}</span>
             <select value={language} onChange={(event) => changeLanguage(event.currentTarget.value === "en" ? "en" : "zh-CN")}>
@@ -768,6 +874,38 @@ export default function App() {
               <option value="en" lang="en">English</option>
             </select>
           </label>
+          <section className="integration skill-settings" aria-labelledby="agent-skill-title">
+            <div className="integration-details">
+              <h3 id="agent-skill-title">{t.agentSkillTitle}</h3>
+              <p>{t.agentSkillDescription}</p>
+            </div>
+            {agentSkills && (
+              <ul className="skill-destinations" aria-live="polite">
+                {agentSkills.map((skill) => (
+                  <li key={skill.client}>
+                    <div className="skill-destination">
+                      <div><strong>{skill.client}</strong><code>{skill.directory}</code></div>
+                      <span data-state={skill.state}>{t.agentSkillStates[skill.state]}</span>
+                    </div>
+                    {skill.state === "failed" && <p className="feedback" role="alert">{skill.error}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {agentSkillError && <p className="feedback" role="alert">{localizedError(agentSkillError, language)}</p>}
+            <div className="skill-actions">
+              {hasInstalledSkill && (
+                <button type="button" className="btn ghost" disabled={busy} onClick={copySkillPrompt}>{t.agentSkillCopyPrompt}</button>
+              )}
+              {(canInstallSkill || (!agentSkills && agentSkillError)) && (
+                <button type="button" className="btn primary" disabled={busy} onClick={installSkill}>
+                  {installingSkill ? t.agentSkillInstalling : t.agentSkillInstall}
+                </button>
+              )}
+            </div>
+            {!agentSkills && !agentSkillError && <p className="modal-hint" role="status">{t.readingStatus}</p>}
+            {skillPromptCopied && <p className="modal-hint" role="status">{t.agentSkillPromptCopied}</p>}
+          </section>
           <section className="integration" aria-labelledby="app-update-title">
             <div className="integration-details">
               <h3 id="app-update-title">{t.updates}</h3>
@@ -781,7 +919,7 @@ export default function App() {
           {updates.upToDate && <p className="modal-hint" role="status">{t.upToDate}</p>}
           {updates.checkError && <p className="feedback" role="alert">{localizedError(updates.checkError, language)}</p>}
           <div className="modal-actions">
-            <button type="button" className="btn ghost" onClick={() => setSettingsOpen(false)}>{t.close}</button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => setSettingsOpen(false)}>{t.close}</button>
           </div>
         </Modal>
       )}

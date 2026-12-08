@@ -1,3 +1,7 @@
+mod agent_cli;
+mod agent_input;
+mod agent_skill;
+mod agent_variables;
 mod files;
 mod group_terminal;
 mod groups;
@@ -146,6 +150,22 @@ pub fn run_cli() -> Option<i32> {
                 return Some(2);
             }
         }
+    } else if subcommand == agent_cli::COMMAND {
+        return Some(agent_cli::run(args));
+    } else if subcommand == agent_input::COMMAND {
+        return Some(agent_input::run(args));
+    } else if subcommand == agent_cli::RUN_COMMAND {
+        let separator = args.next();
+        let program = args.next();
+        match (separator, program) {
+            (Some(separator), Some(program)) if separator == "--" && !program.is_empty() => {
+                agent_cli::run_project(&program, args)
+            }
+            _ => {
+                eprintln!("Usage: envmaster project-run -- <PROGRAM> [ARGS...]");
+                return Some(2);
+            }
+        }
     } else {
         return None;
     };
@@ -179,10 +199,16 @@ pub fn run() {
             group_terminal_command,
             open_group_terminal,
             copy_text,
+            agent_skill::agent_skill_status,
+            agent_skill::install_agent_skill,
             updates::app_update_source,
             updates::check_app_update,
             updates::open_update_download,
         ])
-        .run(tauri::generate_context!())
+        .run(context())
         .expect("error while running tauri application");
+}
+
+fn context() -> tauri::Context<tauri::Wry> {
+    tauri::generate_context!()
 }

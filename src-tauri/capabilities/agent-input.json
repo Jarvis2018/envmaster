@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "agent-input",
+  "description": "Allow the variable input window to close",
+  "windows": ["agent-input"],
+  "permissions": ["core:window:allow-close"]
+}

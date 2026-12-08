@@ -5,6 +5,8 @@ use std::io;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
+use crate::agent_variables::{self, VariableStatus};
+
 pub const ENV_FILE: &str = "environment.zsh";
 const HEADER: &str = "# EnvMaster environment v1";
 const EXPORT: &str = r"\builtin \typeset -gx -- $'";
@@ -37,7 +39,28 @@ pub fn delete(key: &str) -> Result<Vec<String>, String> {
     Ok(environment.keys())
 }
 
-fn data_dir() -> Result<PathBuf, String> {
+pub(crate) fn check(names: &[&str]) -> Result<Vec<VariableStatus>, String> {
+    let environment = Environment::open(&data_dir()?)?;
+    agent_variables::check(&environment.variables, names)
+}
+
+pub(crate) fn check_prompt(key: &str) -> Result<(), String> {
+    let environment = Environment::open(&data_dir()?)?;
+    agent_variables::requested_entry(&environment.variables, key)?;
+    Ok(())
+}
+
+pub(crate) fn save_requested_value(directory: &Path, key: &str, value: &str) -> Result<(), String> {
+    if value.is_empty() {
+        return Err("请输入变量值。".into());
+    }
+    let mut environment = Environment::open(directory)?;
+    let original = agent_variables::requested_entry(&environment.variables, key)?;
+    environment.set(original, key, value)?;
+    environment.save()
+}
+
+pub(crate) fn data_dir() -> Result<PathBuf, String> {
     dirs::home_dir()
         .map(|path| path.join(".envmaster"))
         .ok_or_else(|| "无法找到用户目录。".into())
@@ -261,6 +284,27 @@ fn decode_value(encoded: &str) -> Option<String> {
 mod tests {
     use super::*;
     use std::process::Command;
+
+    #[test]
+    fn agent_input_preserves_values_saved_before_the_window_submits() {
+        let directory =
+            std::env::temp_dir().join(format!("envmaster-global-{}", uuid::Uuid::new_v4()));
+        {
+            let mut env = Environment::open(&directory).unwrap();
+            env.set(None, "EMPTY_CREDENTIAL", "").unwrap();
+            env.set(None, "CONFIGURED_CREDENTIAL", "original").unwrap();
+            env.save().unwrap();
+        }
+        assert!(save_requested_value(&directory, "CONFIGURED_CREDENTIAL", "replacement").is_err());
+        save_requested_value(&directory, "EMPTY_CREDENTIAL", "first credential").unwrap();
+        save_requested_value(&directory, "NEW_CREDENTIAL", "second credential").unwrap();
+        let env = Environment::open(&directory).unwrap();
+        assert_eq!(env.variables["CONFIGURED_CREDENTIAL"], "original");
+        assert_eq!(env.variables["EMPTY_CREDENTIAL"], "first credential");
+        assert_eq!(env.variables["NEW_CREDENTIAL"], "second credential");
+        drop(env);
+        fs::remove_dir_all(directory).unwrap();
+    }
 
     #[test]
     fn persists_private_zsh_exports_and_rejects_modified_shell_lines() {

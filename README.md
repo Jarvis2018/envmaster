@@ -24,6 +24,35 @@ EnvMaster 是一个管理当前 macOS 用户环境变量的图形化工具。变
 
 团队共享 `package.json` 时，可以保留原来的 `dev`，再用 `dev:envmaster` 作为本机调试入口。将示例里的 `'分组ID'` 换成 `\"$ENVMASTER_GROUP_ID\"`，并在 IDE 的本地运行配置中设置 `ENVMASTER_GROUP_ID`，每台 Mac 就能选用自己的分组。
 
+## 用 EnvMaster 给 AI 配置环境变量
+
+首次打开 EnvMaster 时，主界面会提示安装 [envmaster Skill](skills/envmaster/SKILL.md)。也可以随时打开「设置 → AI Skill」，点击「一键安装」。应用会同时将内置 Skill 写入 `~/.agents/skills/envmaster/SKILL.md`（Codex）和 `~/.claude/skills/envmaster/SKILL.md`（Claude Code）。如果同一路径已有内容不同的 Skill，EnvMaster 会保留原文件并显示状态。其他客户端可以手动复制 `EnvMaster.app/Contents/Resources/skills/envmaster` 到相应的 Skill 目录。
+
+安装后，从设置复制试用指令即可检查全局或项目变量。项目第一次使用时，AI 会帮你选择并绑定分组。Agent CLI 的变量查询只返回状态和名称。EnvMaster 使用现有的明文存储和启动机制，能访问用户文件或已注入变量的进程仍可接触实际值。
+
+也可以手动运行以下命令。示例使用默认安装路径。如果已把 `envmaster` 加入 PATH，可直接使用命令名。
+
+```sh
+em=/Applications/EnvMaster.app/Contents/MacOS/envmaster
+
+# 全局变量可从任意目录管理
+"$em" agent check --global LOG_LEVEL STRIPE_SECRET_KEY
+"$em" agent set --global LOG_LEVEL debug
+"$em" agent prompt --global STRIPE_SECRET_KEY
+
+# 在项目目录运行以下命令
+"$em" agent groups
+"$em" agent bind '替换为分组ID'
+"$em" agent check LOG_LEVEL STRIPE_SECRET_KEY
+"$em" agent set LOG_LEVEL debug
+"$em" agent prompt STRIPE_SECRET_KEY
+```
+
+- 每个本地 Git 工作副本绑定一个分组，在仓库子目录也能使用。对于非 Git 项目，在项目根目录绑定，子目录会使用最近的绑定。用 `bind` 可切换分组。绑定保存在 `~/.envmaster/project-bindings.json`。
+- `check` 返回 JSON，只包含变量名和 `configured`（已保存非空值）、`empty` 或 `missing` 状态。省略变量名时列出所选范围的所有已保存变量。项目查询读取绑定分组，全局查询使用 `--global`。
+- `set` 用于已知的普通配置，遇到已有变量会报错。需要填密钥时，`prompt` 会打开 EnvMaster 录入窗口，可补充空值或新增变量。录入完成后再查一次状态。
+- 启用「终端加载」后，新开的交互式 zsh 会读取全局变量。需要加载分组时，在本机用 `"$em" project-run -- npm run dev` 启动，把 `npm run dev` 换成项目原有的启动命令。
+
 ## 发布应用更新
 
 安装包发布到 [envmaster-releases](https://github.com/Jarvis2018/envmaster-releases/releases)，客户端从 [GitHub Gist](https://gist.github.com/Jarvis2018/633b335ea0c208d644a8273f0696e2dd) 读取 `update.json`。清单示例：
