@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import { errorMessage } from "./commandErrors";
 
 interface UpdateRelease {
   version: string;
@@ -13,7 +14,7 @@ export function useAppUpdates() {
   const [version, setVersion] = useState("");
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [checking, setChecking] = useState(true);
-  const [status, setStatus] = useState("");
+  const [upToDate, setUpToDate] = useState(false);
   const [checkError, setCheckError] = useState("");
   const [release, setRelease] = useState<UpdateRelease | null>(null);
   const [opening, setOpening] = useState(false);
@@ -35,7 +36,7 @@ export function useAppUpdates() {
         const latest = await invoke<UpdateRelease | null>("check_app_update");
         if (current && latest?.required) setRelease(latest);
       } catch (error) {
-        if (current) setCheckError(String(error));
+        if (current) setCheckError(errorMessage(error));
       } finally {
         if (current) setChecking(false);
       }
@@ -48,16 +49,16 @@ export function useAppUpdates() {
   async function check() {
     if (checking || !configured) return;
     setChecking(true);
-    setStatus("");
+    setUpToDate(false);
     setCheckError("");
     setDownloadError("");
     setDownloadOpened(false);
     try {
       const latest = await invoke<UpdateRelease | null>("check_app_update");
       if (latest) setRelease(latest);
-      else setStatus("已是最新版本。");
+      else setUpToDate(true);
     } catch (error) {
-      setCheckError(String(error));
+      setCheckError(errorMessage(error));
     } finally {
       setChecking(false);
     }
@@ -71,7 +72,7 @@ export function useAppUpdates() {
       await invoke("open_update_download", { downloadUrl: release.downloadUrl });
       setDownloadOpened(true);
     } catch (error) {
-      setDownloadError(String(error));
+      setDownloadError(errorMessage(error));
     } finally {
       setOpening(false);
     }
@@ -82,5 +83,5 @@ export function useAppUpdates() {
     setRelease(null);
   }
 
-  return { version, configured, checking, status, checkError, release, opening, downloadOpened, downloadError, check, download, dismiss };
+  return { version, configured, checking, upToDate, checkError, release, opening, downloadOpened, downloadError, check, download, dismiss };
 }

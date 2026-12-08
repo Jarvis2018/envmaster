@@ -1,6 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
+import { languagePreferenceKey, messages, preferredLanguage, type Language, type Messages, type ToastMessage } from "./i18n";
+import { errorMessage, localizedError } from "./commandErrors";
 import { useAppUpdates } from "./useAppUpdates";
 import "./App.css";
 
@@ -28,11 +30,12 @@ type Dialog =
 
 type GroupAction = "rename-group" | "delete-group";
 
-function GroupMenu({ group, trigger, onClose, onAction }: {
+function GroupMenu({ group, trigger, onClose, onAction, t }: {
   group: Group;
   trigger: HTMLButtonElement;
   onClose: () => void;
   onAction: (action: GroupAction) => void;
+  t: Messages;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -83,7 +86,7 @@ function GroupMenu({ group, trigger, onClose, onAction }: {
       id="group-actions-menu"
       ref={menuRef}
       role="menu"
-      aria-label={`${group.name} 的操作`}
+      aria-label={t.groupActions(group.name)}
       onKeyDown={(event) => {
         if (event.key === "Escape" || event.key === "Tab") {
           if (event.key === "Escape") {
@@ -108,8 +111,8 @@ function GroupMenu({ group, trigger, onClose, onAction }: {
         }
       }}
     >
-      <button type="button" role="menuitem" tabIndex={-1} className="group-menu-item" onClick={() => onAction("rename-group")}>重命名</button>
-      <button type="button" role="menuitem" tabIndex={-1} className="group-menu-item danger-text" onClick={() => onAction("delete-group")}>删除</button>
+      <button type="button" role="menuitem" tabIndex={-1} className="group-menu-item" onClick={() => onAction("rename-group")}>{t.rename}</button>
+      <button type="button" role="menuitem" tabIndex={-1} className="group-menu-item danger-text" onClick={() => onAction("delete-group")}>{t.delete}</button>
     </div>,
     document.body,
   );
@@ -154,11 +157,46 @@ function Modal({ title, busy, onClose, onSubmit, children }: {
   );
 }
 
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
+function LaunchButton({ label, hint, primary = false, disabled, onClick }: {
+  label: string;
+  hint: string;
+  primary?: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const hintId = useId();
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setDismissed(true);
+    }
+    window.addEventListener("keydown", dismissOnEscape);
+    return () => window.removeEventListener("keydown", dismissOnEscape);
+  }, []);
+
+  return (
+    <span className="tooltip-anchor" onMouseEnter={() => setDismissed(false)} onFocus={() => setDismissed(false)}>
+      <button
+        type="button"
+        className={primary ? "btn primary" : "btn ghost"}
+        aria-describedby={hintId}
+        disabled={disabled}
+        onClick={() => {
+          setDismissed(true);
+          onClick();
+        }}
+      >
+        {label}
+      </button>
+      <span className="tooltip" id={hintId} role="tooltip" data-dismissed={dismissed}>{hint}</span>
+    </span>
+  );
 }
 
 export default function App() {
+  const [language, setLanguage] = useState(preferredLanguage);
+  const t = messages[language];
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
   const [groupError, setGroupError] = useState("");
@@ -179,7 +217,7 @@ export default function App() {
   const [editValueVisible, setEditValueVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const updates = useAppUpdates();
@@ -187,6 +225,19 @@ export default function App() {
   const activeGroup = groups?.find((group) => group.id === groupId);
   const search = query.trim().toLowerCase();
   const visibleKeys = keys?.filter((key) => key.toLowerCase().includes(search)) ?? [];
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  function changeLanguage(next: Language) {
+    setLanguage(next);
+    try {
+      window.localStorage.setItem(languagePreferenceKey, next);
+    } catch {
+      // The selected language is still available for this session.
+    }
+  }
 
   useEffect(() => {
     let current = true;
@@ -235,14 +286,14 @@ export default function App() {
     setActionError("");
     setQuery("");
     setRevealed(null);
-    setToast("");
+    setToast(null);
     setGroupId(nextGroupId);
   }
 
-  function flash(message: string) {
+  function flash(message: ToastMessage) {
     window.clearTimeout(toastTimer.current);
     setToast(message);
-    toastTimer.current = window.setTimeout(() => setToast(""), 2400);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2400);
   }
 
   async function run(operation: () => Promise<void>, reportError = setActionError) {
@@ -303,7 +354,7 @@ export default function App() {
   function changeIntegration(enabled: boolean) {
     void run(async () => {
       setIntegration(await invoke<IntegrationStatus>("set_zsh_integration", { enabled }));
-      flash(enabled ? "终端加载已启用，请打开新终端窗口" : "终端加载已停用，将在新终端窗口生效");
+      flash(enabled ? "terminalLoadingEnabled" : "terminalLoadingDisabled");
     }, setIntegrationError);
   }
 
@@ -332,7 +383,7 @@ export default function App() {
     void run(async () => {
       const text = await invoke<string>("group_terminal_command", { groupId: group.id, forScript });
       await invoke("copy_text", { text });
-      flash(forScript ? "已复制前缀，请粘贴到 package.json 的启动命令前" : "命令已复制，可粘贴到终端运行");
+      flash(forScript ? "scriptCopied" : "terminalCopied");
     });
   }
 
@@ -348,7 +399,7 @@ export default function App() {
           : await invoke<string[]>("delete_group_env", { ...args, groupId });
         setKeys(updated);
         closeDialog();
-        flash("变量已删除");
+        flash("variableDeleted");
       }, setDialogError);
       return;
     }
@@ -364,7 +415,7 @@ export default function App() {
         setKeys(updated);
         if (!key.toLowerCase().includes(search)) setQuery("");
         closeDialog();
-        flash("变量已保存");
+        flash("variableSaved");
       }, setDialogError);
       return;
     }
@@ -397,11 +448,11 @@ export default function App() {
   function renderDialog() {
     if (!dialog) return null;
     const title = {
-      edit: dialog.kind === "edit" && dialog.originalKey === null ? "添加变量" : "编辑变量",
-      delete: "删除变量",
-      "create-group": "新建分组",
-      "rename-group": "重命名分组",
-      "delete-group": "删除分组",
+      edit: dialog.kind === "edit" && dialog.originalKey === null ? t.addVariable : t.editVariable,
+      delete: t.deleteVariable,
+      "create-group": t.createGroup,
+      "rename-group": t.renameGroup,
+      "delete-group": t.deleteGroup,
     }[dialog.kind];
     const deleting = dialog.kind === "delete" || dialog.kind === "delete-group";
     const editingGroup = dialog.kind === "create-group" || dialog.kind === "rename-group";
@@ -410,18 +461,18 @@ export default function App() {
     return (
       <Modal title={title} busy={busy} onClose={closeDialog} onSubmit={submitDialog}>
         {dialog.kind === "delete" && (
-          <p className="modal-hint">删除 <code>{dialog.key}</code>？变更将在新开的终端中生效。</p>
+          <p className="modal-hint">{t.deleteVariablePrompt(dialog.key)}</p>
         )}
         {dialog.kind === "delete-group" && (
-          <p className="modal-hint">删除「{dialog.group.name}」及其中的所有变量？</p>
+          <p className="modal-hint">{t.deleteGroupPrompt(dialog.group.name)}</p>
         )}
         {editingGroup && (
           <label className="field">
-            分组名称
+            {t.groupName}
             <input
               value={groupName}
               onChange={(event) => setGroupName(event.currentTarget.value)}
-              placeholder="例如 本地开发"
+              placeholder={t.groupNameExample}
               autoComplete="off"
               autoFocus
               required
@@ -432,12 +483,12 @@ export default function App() {
         {dialog.kind === "edit" && (
           <>
             <label className="field">
-              变量名
+              {t.variableName}
               <input
                 className="mono"
                 value={draft.key}
                 onChange={(event) => setDraft({ ...draft, key: event.currentTarget.value })}
-                placeholder="例如 API_KEY"
+                placeholder={t.variableNameExample}
                 spellCheck={false}
                 autoComplete="off"
                 autoFocus
@@ -447,7 +498,7 @@ export default function App() {
             </label>
             {editValueVisible ? (
               <label className="field">
-                变量值
+                {t.variableValue}
                 <textarea
                   value={draft.value}
                   onChange={(event) => setDraft({ ...draft, value: event.currentTarget.value })}
@@ -459,24 +510,24 @@ export default function App() {
               </label>
             ) : (
               <div className="field">
-                <span>变量值</span>
+                <span>{t.variableValue}</span>
                 <div className="masked-field">
-                  <span aria-label="值已隐藏">••••••••</span>
-                  <button type="button" className="btn ghost" disabled={busy} onClick={() => setEditValueVisible(true)}>显示并编辑</button>
+                  <span aria-label={t.hiddenValue}>••••••••</span>
+                  <button type="button" className="btn ghost" disabled={busy} onClick={() => setEditValueVisible(true)}>{t.showAndEdit}</button>
                 </div>
               </div>
             )}
           </>
         )}
-        {dialogError && <p className="feedback" role="alert">{dialogError}</p>}
+        {dialogError && <p className="feedback" role="alert">{localizedError(dialogError, language)}</p>}
         <div className="modal-actions">
-          <button type="button" className="btn ghost" disabled={busy} onClick={closeDialog}>取消</button>
+          <button type="button" className="btn ghost" disabled={busy} onClick={closeDialog}>{t.cancel}</button>
           <button
             type="submit"
             className={deleting ? "btn destructive" : "btn primary"}
             disabled={busy || blankName}
           >
-            {deleting ? title : "保存"}
+            {deleting ? title : t.save}
           </button>
         </div>
       </Modal>
@@ -490,8 +541,8 @@ export default function App() {
         <img className="logo-mark" src="/logo.svg" width="18" height="18" alt="" draggable={false} />
         <span>EnvMaster</span>
       </header>
-      <aside className="sidebar" aria-label="变量范围">
-        <nav className="scope-nav" aria-label="变量分组">
+      <aside className="sidebar" aria-label={t.scope}>
+        <nav className="scope-nav" aria-label={t.scopeNav}>
           <button
             type="button"
             className={groupId === null ? "scope-button selected" : "scope-button"}
@@ -500,15 +551,15 @@ export default function App() {
             onClick={() => selectGroup(null)}
           >
             <span className="scope-icon scope-icon-globe" aria-hidden="true" />
-            <span className="scope-name">全局变量</span>
+            <span className="scope-name">{t.global}</span>
           </button>
           <div className="scope-heading">
-            <h2>分组</h2>
+            <h2>{t.groups}</h2>
             <button
               type="button"
               className="create-group"
-              aria-label="新建分组"
-              title="新建分组"
+              aria-label={t.createGroup}
+              title={t.createGroup}
               disabled={busy || groups === null}
               onClick={() => openGroupDialog({ kind: "create-group" })}
             >+</button>
@@ -530,8 +581,8 @@ export default function App() {
                 <button
                   type="button"
                   className="group-menu-trigger"
-                  aria-label={`${group.name} 的更多操作`}
-                  title="更多操作"
+                  aria-label={t.moreGroupActions(group.name)}
+                  title={t.moreActions}
                   aria-haspopup="menu"
                   aria-expanded={groupMenu?.group.id === group.id}
                   aria-controls={groupMenu?.group.id === group.id ? "group-actions-menu" : undefined}
@@ -551,11 +602,11 @@ export default function App() {
         </nav>
         {groupError && (
           <div className="feedback sidebar-feedback" role="alert">
-            <span>{groupError}</span>
+            <span>{localizedError(groupError, language)}</span>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => {
               setGroupError("");
               setGroupLoadAttempt((attempt) => attempt + 1);
-            }}>重新读取</button>
+            }}>{t.retry}</button>
           </div>
         )}
         <button
@@ -568,13 +619,13 @@ export default function App() {
             setRevealed(null);
             setSettingsOpen(true);
           }}
-        >设置</button>
+        >{t.settings}</button>
       </aside>
       <main className="content">
         <section className="content-header" aria-labelledby="main-title">
           <div className="content-heading">
-            <h1 id="main-title" title={activeGroup?.name}>{activeGroup?.name ?? "全局变量"}</h1>
-            <p>{activeGroup ? "从终端或项目脚本启动程序时加载这组变量。" : "为当前 macOS 用户管理默认加载的变量。"}</p>
+            <h1 id="main-title" title={activeGroup?.name}>{activeGroup?.name ?? t.global}</h1>
+            <p>{activeGroup ? t.groupDescription : t.globalDescription}</p>
           </div>
         </section>
 
@@ -582,14 +633,14 @@ export default function App() {
           <section className="integration group-integration" aria-labelledby="integration-title">
             <div className="integration-details">
               <div className="integration-heading">
-                <h2 id="integration-title">分组启动</h2>
+                <h2 id="integration-title">{t.groupLaunch}</h2>
               </div>
-              <p>启动时读取本组的最新变量。同名变量优先使用本组的值。</p>
+              <p>{t.groupLaunchDescription}</p>
             </div>
-            <div className="group-actions">
-              <button type="button" className="btn ghost" disabled={busy} onClick={() => copyGroupCommand(activeGroup, true)}>复制脚本前缀</button>
-              <button type="button" className="btn ghost" disabled={busy} onClick={() => copyGroupCommand(activeGroup, false)}>复制终端命令</button>
-              <button type="button" className="btn primary" disabled={busy} onClick={() => openTerminal(activeGroup)}>在终端打开</button>
+            <div className="group-actions group-launch-actions">
+              <LaunchButton label={t.copyScript} hint={t.copyScriptHint} disabled={busy} onClick={() => copyGroupCommand(activeGroup, true)} />
+              <LaunchButton label={t.copyTerminal} hint={t.copyTerminalHint} disabled={busy} onClick={() => copyGroupCommand(activeGroup, false)} />
+              <LaunchButton label={t.openTerminal} hint={t.openTerminalHint} primary disabled={busy} onClick={() => openTerminal(activeGroup)} />
             </div>
           </section>
         ) : (
@@ -597,12 +648,12 @@ export default function App() {
             <div className="integration-details">
               <div className="integration-heading">
                 <span className={integration?.enabled ? "status-dot active" : "status-dot"} aria-hidden="true" />
-                <h2 id="integration-title">终端加载</h2>
+                <h2 id="integration-title">{t.terminalLoading}</h2>
                 <span className="integration-state">
-                  {integration ? (integration.enabled ? "已启用" : "未启用") : integrationError ? "状态不可用" : "正在读取"}
+                  {integration ? (integration.enabled ? t.enabled : t.disabled) : integrationError ? t.statusUnavailable : t.readingStatus}
                 </span>
               </div>
-              <p>启用后，新开的 zsh 会读取最新保存的全局变量，EnvMaster 退出后仍有效。</p>
+              <p>{t.terminalLoadingDescription}</p>
             </div>
             {integration && (
               <button
@@ -610,27 +661,27 @@ export default function App() {
                 className="btn ghost"
                 disabled={busy}
                 onClick={() => changeIntegration(!integration.enabled)}
-              >{integration.enabled ? "停用" : "启用终端加载"}</button>
+              >{integration.enabled ? t.disable : t.enableTerminalLoading}</button>
             )}
           </section>
         )}
 
         {!activeGroup && integrationError && (
           <div className="feedback banner" role="alert">
-            <span>{integrationError}</span>
-            <button type="button" className="btn ghost" disabled={busy} onClick={refresh}>重新读取</button>
+            <span>{localizedError(integrationError, language)}</span>
+            <button type="button" className="btn ghost" disabled={busy} onClick={refresh}>{t.retry}</button>
           </div>
         )}
 
         <section className="variable-section" aria-labelledby="variable-title">
           <div className="variable-toolbar">
-            <h2 id="variable-title">变量<span className="variable-count">{keys?.length ?? ""}</span></h2>
+            <h2 id="variable-title">{t.variables}<span className="variable-count">{keys?.length ?? ""}</span></h2>
             <div className="group-actions">
               <input
                 type="search"
                 className="search"
-                placeholder="搜索变量名"
-                aria-label="搜索变量名"
+                placeholder={t.search}
+                aria-label={t.search}
                 autoComplete="off"
                 spellCheck={false}
                 value={query}
@@ -642,22 +693,22 @@ export default function App() {
               />
               <button type="button" className="btn primary" onClick={addVariable} disabled={busy || keys === null}>
                 <span className="add-icon" aria-hidden="true">+</span>
-                添加变量
+                {t.addVariable}
               </button>
             </div>
           </div>
 
           {(listError || actionError) && (
             <div className="feedback banner" role="alert">
-              <span>{listError || actionError}</span>
-              <button type="button" className="btn ghost" disabled={busy} onClick={refresh}>重新读取</button>
+              <span>{localizedError(listError || actionError, language)}</span>
+              <button type="button" className="btn ghost" disabled={busy} onClick={refresh}>{t.retry}</button>
             </div>
           )}
 
-          {keys === null ? (!listError && <div className="empty" role="status">正在读取变量…</div>) : keys.length === 0 ? (
-            <div className="empty"><h3>还没有变量</h3><p>点击「添加变量」填写名称和值。</p></div>
+          {keys === null ? (!listError && <div className="empty" role="status">{t.loadingVariables}</div>) : keys.length === 0 ? (
+            <div className="empty"><h3>{t.noVariables}</h3><p>{t.noVariablesHint}</p></div>
           ) : visibleKeys.length === 0 ? (
-            <div className="empty"><h3>没有匹配的变量</h3></div>
+            <div className="empty"><h3>{t.noMatches}</h3></div>
           ) : (
             <ul className="var-list">
               {visibleKeys.map((key) => {
@@ -666,16 +717,16 @@ export default function App() {
                   <li className="var-row" key={key}>
                     <code className="var-key" title={key}>{key}</code>
                     <span className={value === null ? "var-value masked-value" : "var-value"}>
-                      {value === null ? <span aria-label="值已隐藏">••••••••</span> : value === "" ? <span className="empty-value">空值</span> : value}
+                      {value === null ? <span aria-label={t.hiddenValue}>••••••••</span> : value === "" ? <span className="empty-value">{t.emptyValue}</span> : value}
                     </span>
                     <button
                       type="button"
                       className="row-button"
                       disabled={busy}
                       onClick={() => revealVariable(key)}
-                      aria-label={value === null ? `显示 ${key} 的值` : `隐藏 ${key} 的值`}
-                    >{value === null ? "查看" : "隐藏"}</button>
-                    <button type="button" className="row-button" disabled={busy} onClick={() => editVariable(key)} aria-label={`编辑 ${key}`}>编辑</button>
+                      aria-label={value === null ? t.showNamedValue(key) : t.hideNamedValue(key)}
+                    >{value === null ? t.showValue : t.hideValue}</button>
+                    <button type="button" className="row-button" disabled={busy} onClick={() => editVariable(key)} aria-label={t.editNamedVariable(key)}>{t.edit}</button>
                     <button
                       type="button"
                       className="row-button danger-text"
@@ -686,8 +737,8 @@ export default function App() {
                         setDialogError("");
                         setDialog({ kind: "delete", key });
                       }}
-                      aria-label={`删除 ${key}`}
-                    >删除</button>
+                      aria-label={t.deleteNamedVariable(key)}
+                    >{t.delete}</button>
                   </li>
                 );
               })}
@@ -697,6 +748,7 @@ export default function App() {
       </main>
       {groupMenu && (
         <GroupMenu
+          t={t}
           group={groupMenu.group}
           trigger={groupMenu.trigger}
           onClose={() => setGroupMenu(null)}
@@ -708,48 +760,55 @@ export default function App() {
       )}
       {!updates.release && renderDialog()}
       {settingsOpen && !updates.release && (
-        <Modal title="设置" busy={false} onClose={() => setSettingsOpen(false)}>
+        <Modal title={t.settings} busy={false} onClose={() => setSettingsOpen(false)}>
+          <label className="integration language-setting">
+            <span>{t.language}</span>
+            <select value={language} onChange={(event) => changeLanguage(event.currentTarget.value === "en" ? "en" : "zh-CN")}>
+              <option value="zh-CN" lang="zh-CN">简体中文</option>
+              <option value="en" lang="en">English</option>
+            </select>
+          </label>
           <section className="integration" aria-labelledby="app-update-title">
             <div className="integration-details">
-              <h3 id="app-update-title">软件更新</h3>
-              <p>当前版本 {updates.version || "—"}</p>
+              <h3 id="app-update-title">{t.updates}</h3>
+              <p>{t.currentVersion(updates.version || "—")}</p>
             </div>
             <button type="button" className="btn ghost" disabled={!updates.configured || updates.checking} onClick={updates.check}>
-              {updates.checking ? "正在检查…" : "检查更新"}
+              {updates.checking ? t.checking : t.checkForUpdates}
             </button>
           </section>
-          {updates.configured === false && <p className="modal-hint">此版本尚未配置更新地址。</p>}
-          {updates.status && <p className="modal-hint" role="status">{updates.status}</p>}
-          {updates.checkError && <p className="feedback" role="alert">{updates.checkError}</p>}
+          {updates.configured === false && <p className="modal-hint">{t.updatesNotConfigured}</p>}
+          {updates.upToDate && <p className="modal-hint" role="status">{t.upToDate}</p>}
+          {updates.checkError && <p className="feedback" role="alert">{localizedError(updates.checkError, language)}</p>}
           <div className="modal-actions">
-            <button type="button" className="btn ghost" onClick={() => setSettingsOpen(false)}>关闭</button>
+            <button type="button" className="btn ghost" onClick={() => setSettingsOpen(false)}>{t.close}</button>
           </div>
         </Modal>
       )}
       {updates.release && (
         <Modal
-          title={updates.release.required ? "需要更新 EnvMaster" : "发现新版本"}
+          title={updates.release.required ? t.updateRequired : t.updateAvailable}
           busy={updates.release.required || updates.opening}
           onClose={updates.dismiss}
         >
           <p className="modal-hint">
             {updates.version && `${updates.version} → `}{updates.release.version}
-            {updates.release.required && "。请安装新版后重新打开 EnvMaster。"}
           </p>
+          {updates.release.required && <p className="modal-hint">{t.updateRequiredHint}</p>}
           {updates.release.notes && <p className="update-notes">{updates.release.notes}</p>}
-          {updates.downloadOpened && <p className="modal-hint" role="status">下载地址已在浏览器打开。下载完成后，退出 EnvMaster 并安装新版。</p>}
-          {updates.downloadError && <p className="feedback" role="alert">{updates.downloadError}</p>}
+          {updates.downloadOpened && <p className="modal-hint" role="status">{t.downloadOpened}</p>}
+          {updates.downloadError && <p className="feedback" role="alert">{localizedError(updates.downloadError, language)}</p>}
           <div className="modal-actions">
             {!updates.release.required && (
-              <button type="button" className="btn ghost" disabled={updates.opening} onClick={updates.dismiss}>稍后</button>
+              <button type="button" className="btn ghost" disabled={updates.opening} onClick={updates.dismiss}>{t.later}</button>
             )}
             <button type="button" className="btn primary" disabled={updates.opening} onClick={updates.download}>
-              {updates.opening ? "正在打开…" : "下载安装包"}
+              {updates.opening ? t.opening : t.download}
             </button>
           </div>
         </Modal>
       )}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && <div className="toast" role="status">{t[toast]}</div>}
     </div>
   );
 }
