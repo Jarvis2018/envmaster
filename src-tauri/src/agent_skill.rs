@@ -4,9 +4,11 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::files::create_private;
+use crate::files::{create_private, write_private};
 
 const SKILL: &[u8] = include_bytes!("../../skills/envmaster/SKILL.md");
+// Match the distributed file byte-for-byte before offering a replacement.
+const PREVIOUS_SKILL: &[u8] = include_bytes!("agent_skill/v0.1.0.md");
 const DESTINATIONS: [(&str, &str); 2] = [
     ("Codex", ".agents/skills"),
     ("Claude Code", ".claude/skills"),
@@ -17,6 +19,7 @@ const DESTINATIONS: [(&str, &str); 2] = [
 enum SkillState {
     Missing,
     Installed,
+    UpdateAvailable,
     Conflict,
     Failed(String),
 }
@@ -64,17 +67,36 @@ fn inspect(path: &Path) -> io::Result<SkillState> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(SkillState::Missing),
         Err(error) => return Err(error),
     };
-    // Leave any user-managed file or symbolic link in place.
-    if metadata.is_file() && metadata.len() == SKILL.len() as u64 && fs::read(path)? == SKILL {
-        return Ok(SkillState::Installed);
+    if !metadata.is_file()
+        || (metadata.len() != SKILL.len() as u64 && metadata.len() != PREVIOUS_SKILL.len() as u64)
+    {
+        return Ok(SkillState::Conflict);
     }
-    Ok(SkillState::Conflict)
+    match fs::read(path)?.as_slice() {
+        SKILL => Ok(SkillState::Installed),
+        PREVIOUS_SKILL if has_local_skill_path(path)? => Ok(SkillState::UpdateAvailable),
+        _ => Ok(SkillState::Conflict),
+    }
+}
+
+fn has_local_skill_path(path: &Path) -> io::Result<bool> {
+    // Exclude the home directory itself, which can be managed by macOS.
+    for directory in path.ancestors().skip(1).take(3) {
+        if !fs::symlink_metadata(directory)?.is_dir() {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 fn install(path: &Path) -> io::Result<SkillState> {
-    let state = inspect(path)?;
-    if state != SkillState::Missing {
-        return Ok(state);
+    match inspect(path)? {
+        SkillState::UpdateAvailable => {
+            write_private(path, SKILL).map_err(io::Error::other)?;
+            return Ok(SkillState::Installed);
+        }
+        SkillState::Missing => {}
+        state => return Ok(state),
     }
     fs::create_dir_all(path.parent().ok_or(io::ErrorKind::InvalidInput)?)?;
     match create_private(path, SKILL) {
@@ -111,6 +133,19 @@ mod tests {
             .iter()
             .all(|result| result.state == SkillState::Installed));
 
+        fs::write(&codex, PREVIOUS_SKILL).unwrap();
+        let mut customized = PREVIOUS_SKILL.to_vec();
+        customized[0] = b'#';
+        fs::write(&claude, &customized).unwrap();
+        let [codex_result, claude_result] = for_destinations(&home, inspect);
+        assert_eq!(codex_result.state, SkillState::UpdateAvailable);
+        assert_eq!(claude_result.state, SkillState::Conflict);
+        let [codex_result, claude_result] = for_destinations(&home, install);
+        assert_eq!(codex_result.state, SkillState::Installed);
+        assert_eq!(claude_result.state, SkillState::Conflict);
+        assert_eq!(fs::read(&codex).unwrap(), SKILL);
+        assert_eq!(fs::read(&claude).unwrap(), customized);
+
         fs::write(&codex, b"custom skill").unwrap();
         fs::remove_file(&claude).unwrap();
         let [codex_result, claude_result] = for_destinations(&home, install);
@@ -124,6 +159,24 @@ mod tests {
         let [codex_result, claude_result] = for_destinations(&home, install);
         assert!(matches!(codex_result.state, SkillState::Failed(_)));
         assert_eq!(claude_result.state, SkillState::Installed);
+        fs::remove_dir_all(home).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn preserves_a_linked_skill_directory() {
+        use std::os::unix::fs::symlink;
+
+        let home = std::env::temp_dir().join(format!("envmaster-skills-{}", uuid::Uuid::new_v4()));
+        let source = home.join("linked-source");
+        let skills = home.join(".agents/skills");
+        fs::create_dir_all(&source).unwrap();
+        fs::create_dir_all(&skills).unwrap();
+        fs::write(source.join("SKILL.md"), PREVIOUS_SKILL).unwrap();
+        symlink(&source, skills.join("envmaster")).unwrap();
+        let codex = skills.join("envmaster/SKILL.md");
+        assert_eq!(install(&codex).unwrap(), SkillState::Conflict);
+        assert_eq!(fs::read(source.join("SKILL.md")).unwrap(), PREVIOUS_SKILL);
         fs::remove_dir_all(home).unwrap();
     }
 }

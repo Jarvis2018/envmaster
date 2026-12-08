@@ -1,6 +1,6 @@
 [package]
 name = "envmaster"
-version = "0.3.0"
+version = "0.3.1"
 description = "EnvMaster — 环境变量大师"
 authors = ["you"]
 edition = "2021"

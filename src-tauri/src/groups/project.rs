@@ -82,6 +82,10 @@ impl Project {
         agent_variables::check(&group.variables, names)
     }
 
+    pub(crate) fn group(&self) -> Result<&Group, String> {
+        Ok(&self.store.find(self.group_id()?)?.group)
+    }
+
     pub(crate) fn add(&mut self, name: &str, value: &str) -> Result<(), String> {
         let id = self.group_id()?.to_owned();
         self.store.find_mut(&id)?.set(None, name, value)?;

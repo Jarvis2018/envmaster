@@ -3,721 +3,409 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EnvMaster — 这台 Mac 的环境变量</title>
-  <meta name="description" content="EnvMaster 管理当前 macOS 用户的环境变量。全局变量进入新开的终端，分组变量留给项目。EnvMaster manages environment variables for the current macOS user.">
-  <meta name="theme-color" content="#0e0e0c">
+  <title>EnvMaster · Mac 环境变量管理</title>
+  <meta name="description" content="在 Mac 上用图形界面配置环境变量，填写变量名和值即可保存。用 EnvMaster 管理全局变量，按项目和环境独立分组。">
+  <meta name="theme-color" content="#10110e">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://jarvis2018.github.io/envmaster/">
-  <meta property="og:title" content="EnvMaster">
-  <meta property="og:description" content="全局变量跟着终端走，分组变量跟着项目走。值留在这台 Mac 上。">
+  <meta property="og:title" content="EnvMaster · Mac 环境变量管理">
+  <meta property="og:description" content="不用写命令，也能配置 Mac 上的环境变量。共用配置放全局，按项目和环境独立分组。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jarvis2018.github.io/envmaster/">
+  <script>
+    try {
+      const preference = localStorage.getItem("envmaster.siteLang");
+      const lang = preference === "zh" || preference === "en" ? preference :
+        navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
+      document.documentElement.dataset.lang = lang;
+      document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
+    } catch {}
+  </script>
   <style>
     :root {
-      --ink: #16140f;
-      --muted: #5f5a52;
-      --paper: #f3f0e8;
-      --paper-deep: #e7e1d6;
-      --white: #fffcf8;
-      --black: #0e0e0c;
+      --night: #10110e;
       --lime: #dceeb1;
-      --line: #e4ddd1;
-      --hair: #e6e6e6;
-      --soft: #f7f7f5;
-      --danger: #8c2626;
-      --sans: "SF Pro Text", "PingFang SC", "Helvetica Neue", -apple-system, "Segoe UI", sans-serif;
+      --ink: #1a1c16;
+      --muted: #595a51;
+      --paper: #f5f3ec;
+      --line: #e1dfd4;
+      --font: "Inter", -apple-system, "PingFang SC", system-ui, sans-serif;
       --mono: "SF Mono", ui-monospace, "Menlo", monospace;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      font: 16px/1.6 var(--sans);
-      color: var(--ink);
-      background: var(--paper);
-      -webkit-font-smoothing: antialiased;
-    }
-    h1, h2, h3, p { margin: 0; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.6 var(--font); }
+    :is(h1, h2, h3, p, figure, ul) { margin: 0; }
     a { color: inherit; }
-    button, input { font: inherit; }
-    img { display: block; }
-    ::selection { background: var(--lime); color: var(--black); }
+    button { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    :is(button, a, summary):focus-visible { outline: 2px solid #779447; outline-offset: 2px; }
+    [hidden], html[data-lang="zh"] .lang-en, html[data-lang="en"] .lang-zh { display: none !important; }
+    ::selection { color: var(--night); background: var(--lime); }
+    code { font-family: var(--mono); }
+    .wrap { width: min(1200px, calc(100% - 80px)); margin-inline: auto; }
 
-    html[data-lang="zh"] .lang-en { display: none; }
-    html[data-lang="en"] .lang-zh { display: none; }
-    .reveal[aria-pressed="false"] .when-shown,
-    .reveal[aria-pressed="true"] .when-hidden { display: none; }
-    code { font-family: var(--mono); font-size: 0.92em; }
-
-    .nav {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      gap: 22px;
-      min-height: 64px;
-      padding: 0 28px;
-      background: rgba(14, 14, 12, 0.92);
-      color: #f4f1ea;
-      backdrop-filter: blur(16px);
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: inherit;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      text-decoration: none;
-    }
-    .brand svg { width: 22px; height: 22px; border-radius: 5px; }
-    .nav-links {
-      display: flex;
-      gap: 18px;
-      margin-left: 8px;
-      font-size: 14px;
-    }
-    .nav-links a {
-      color: #c9c3b6;
-      text-decoration: none;
-    }
+    .nav { position: sticky; z-index: 5; top: 0; color: #f7f7ef; background: rgb(16 17 14 / 96%); border-bottom: 1px solid #292c23; }
+    .nav-inner { display: flex; align-items: center; gap: 32px; min-height: 64px; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; font-weight: 680; }
+    .brand img { width: 25px; height: 25px; }
+    .nav-links { display: flex; gap: 23px; color: #cecec2; font-size: 14px; }
+    .nav-links a { text-decoration: none; white-space: nowrap; }
     .nav-links a:hover { color: white; }
     .nav-end { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-    .lang-toggle, .nav-download {
-      border: 0;
-      border-radius: 999px;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .lang-toggle {
-      padding: 6px 11px;
-      background: transparent;
-      color: #f4f1ea;
-    }
-    .lang-toggle:hover { background: rgba(255, 255, 255, 0.08); }
-    .nav-download, .button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 36px;
-      padding: 0 14px;
-      background: var(--lime);
-      color: var(--black);
-      font-size: 14px;
-      font-weight: 650;
-      text-decoration: none;
-    }
-    .nav-download:hover, .button:hover { background: #e7f6c4; }
-    .button.dark {
-      background: var(--black);
-      color: var(--lime);
-    }
-    .button.dark:hover { background: #26241f; }
-    .button.ghost {
-      background: transparent;
-      color: #f4f1ea;
-      box-shadow: inset 0 0 0 1px rgba(244, 241, 234, 0.35);
-    }
-    .button.ghost:hover { background: rgba(255, 255, 255, 0.06); }
+    .lang-toggle { padding: 6px 10px; border: 0; color: inherit; background: transparent; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+    .lang-toggle:hover { background: #282b23; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: var(--lime); color: var(--night); font-size: 14px; font-weight: 670; text-decoration: none; }
+    .button:hover { background: #eaf6cc; }
+    .nav .button { min-height: 34px; }
 
-    .hero {
-      padding: 28px 28px 72px;
-      background: var(--black);
-      color: #f6f3ec;
-    }
-    .hero-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(300px, 560px);
-      gap: 48px;
-      align-items: center;
-      width: min(1120px, 100%);
-      margin: 0 auto;
-    }
-    .kicker {
-      margin-bottom: 16px;
-      color: var(--lime);
-      font: 12px/1.4 var(--mono);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    h1 {
-      max-width: 11em;
-      font-size: clamp(40px, 5vw, 68px);
-      font-weight: 620;
-      letter-spacing: -0.045em;
-      line-height: 1.12;
-    }
-    .mark {
-      background: var(--lime);
-      color: var(--black);
-      padding: 0 0.14em;
-      white-space: nowrap;
-      box-decoration-break: clone;
-      -webkit-box-decoration-break: clone;
-    }
-    .lead {
-      max-width: 38em;
-      margin-top: 22px;
-      color: #d4cec2;
-      font-size: 18px;
-      line-height: 1.65;
-    }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
-    .actions .button { min-height: 44px; padding: 0 18px; font-size: 15px; }
-    .fine { margin-top: 14px; color: #9d978c; font-size: 13px; }
+    .hero { padding: 57px 0 49px; color: #f5f5ed; background: radial-gradient(ellipse at 76% 40%, #303626 0%, var(--night) 64%); }
+    .hero-grid { display: grid; grid-template-columns: minmax(285px, 0.75fr) minmax(0, 1.25fr); gap: clamp(28px, 4.5vw, 60px); align-items: center; }
+    .hero h1 { font-size: clamp(40px, 4.15vw, 60px); font-weight: 680; line-height: 1.12; letter-spacing: -0.048em; text-wrap: balance; }
+    .hero h1 strong { color: var(--lime); font-weight: inherit; }
+    .lead { max-width: 31em; margin-top: 20px; color: #dcddd0; font-size: 17px; line-height: 1.7; }
+    .hero .button { margin-top: 24px; }
+    .fine { margin-top: 10px; color: #b7b9aa; font-size: 12px; }
 
-    .window {
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      background: white;
-      color: #111;
-      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
-      overflow: hidden;
-    }
-    .titlebar {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      height: 38px;
-      position: relative;
-      background: var(--soft);
-      border-bottom: 1px solid var(--hair);
-      color: #111;
-      font-size: 12px;
-      font-weight: 650;
-    }
-    .traffic {
-      position: absolute;
-      left: 12px;
-      display: flex;
-      gap: 6px;
-    }
-    .traffic i {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #d7d7d4;
-    }
-    .titlebar svg { width: 16px; height: 16px; border-radius: 4px; }
-    .window-body { display: grid; grid-template-columns: 148px minmax(0, 1fr); min-height: 360px; }
-    .sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 14px 10px;
-      background: var(--soft);
-      border-right: 1px solid var(--hair);
-    }
-    .scope, .settings-label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-      min-height: 32px;
-      padding: 5px 8px;
-      border: 1px solid transparent;
-      border-radius: 7px;
-      background: transparent;
-      color: #111;
-      font-size: 12px;
-      text-align: left;
-    }
-    .scope { cursor: pointer; }
-    .scope[aria-pressed="true"] { border-color: var(--hair); background: white; font-weight: 650; }
-    .scope svg { flex: 0 0 auto; color: #60605c; }
-    .scope-label {
-      margin: 10px 8px 2px;
-      color: #707068;
-      font-size: 11px;
-      font-weight: 650;
-    }
-    .settings-label { margin-top: auto; color: #60605c; }
-    .pane { padding: 16px; }
-    .window[data-scope="global"] .pane:not([data-pane="global"]),
-    .window[data-scope="local"] .pane:not([data-pane="local"]),
-    .window[data-scope="staging"] .pane:not([data-pane="staging"]) { display: none; }
-    .pane h2 { font-size: 18px; letter-spacing: -0.03em; }
-    .pane .desc { margin-top: 4px; color: #60605c; font-size: 12px; }
-    .banner {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      margin-top: 14px;
-      padding: 10px 12px;
-      border: 1px solid var(--hair);
-      border-radius: 8px;
-      background: var(--soft);
-    }
-    .banner strong { display: block; font-size: 12px; }
-    .banner p { color: #60605c; font-size: 12px; }
-    .dot {
-      width: 8px;
-      height: 8px;
-      margin-top: 5px;
-      border-radius: 50%;
-      background: #1ea64a;
-      flex: none;
-    }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chips span {
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: white;
-      border: 1px solid var(--hair);
-      font-size: 11px;
-    }
-    .var-head {
-      display: flex;
-      justify-content: space-between;
-      margin: 16px 0 8px;
-      font-size: 12px;
-      font-weight: 650;
-    }
-    .var-row {
-      display: grid;
-      grid-template-columns: minmax(92px, 0.9fr) minmax(0, 1.2fr) auto;
-      min-height: 36px;
-      margin-top: 5px;
-      border: 1px solid var(--hair);
-      border-radius: 7px;
-      overflow: hidden;
-    }
-    .var-key, .var-value {
-      min-width: 0;
-      padding: 8px 10px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font: 11px/1.5 var(--mono);
-    }
-    .var-key { background: var(--soft); border-right: 1px solid var(--hair); font-weight: 650; }
+    .preview { min-width: 0; }
+    .window { overflow: hidden; border: 1px solid #66695e; border-radius: 12px; color: #111; background: white; box-shadow: 0 24px 64px rgb(0 0 0 / 35%); font-size: 13px; }
+    .titlebar { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-bottom: 1px solid #e6e6e6; background: #f7f7f5; font-size: 12px; font-weight: 600; }
+    .traffic { position: absolute; left: 12px; display: flex; gap: 6px; }
+    .traffic i { width: 10px; height: 10px; border: 1px solid rgb(0 0 0 / 8%); border-radius: 50%; background: #ff5f57; }
+    .traffic i:nth-child(2) { background: #febc2e; }
+    .traffic i:nth-child(3) { background: #28c840; }
+    .window-body { display: grid; grid-template-columns: clamp(130px, 12vw, 166px) minmax(0, 1fr); min-height: 319px; }
+    .sidebar { display: grid; align-content: start; gap: 3px; padding: 14px 9px; border-right: 1px solid #e6e6e6; background: #f7f7f5; }
+    .scope { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 5px 8px; border: 1px solid transparent; border-radius: 7px; color: inherit; background: transparent; text-align: left; cursor: pointer; }
+    .scope:hover { background: #ededeb; }
+    .scope[aria-pressed="true"] { border-color: #e6e6e6; background: white; font-weight: 650; }
+    .scope svg { width: 15px; height: 15px; flex: none; color: #60605c; }
+    .scope-label { margin: 11px 8px 3px; color: #60605c; font-size: 11.5px; font-weight: 650; }
+
+    .window-content { min-width: 0; padding: 22px clamp(13px, 2vw, 27px) 23px; }
+    .window-content h2 { font-size: 23px; font-weight: 650; line-height: 1.25; letter-spacing: -0.5px; }
+    .window-description, .integration p { margin-top: 4px; color: #60605c; font-size: 12px; }
+    .integration { margin-top: 16px; padding: 10px 12px; border: 1px solid #e6e6e6; border-radius: 10px; background: #f7f7f5; }
+    .integration.group { border-color: #e6dbfa; background: #f4effc; }
+    .integration-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .integration h3, .variable-heading { font-size: 13px; font-weight: 650; }
+    .integration-state, .variable-count { color: #60605c; font-size: 11.5px; font-weight: 500; }
+    .status-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #1ea64a; }
+    .variable-heading { display: flex; align-items: baseline; gap: 6px; margin: 17px 0 7px; }
+    .var-list { display: grid; gap: 5px; padding: 0; list-style: none; }
+    .var-row { display: grid; grid-template-columns: minmax(115px, 0.92fr) minmax(0, 1.3fr); border: 1px solid #e6e6e6; border-radius: 7px; overflow: hidden; font: 11px/1.6 var(--mono); }
+    .var-key, .var-value { min-width: 0; padding: 8px; overflow-wrap: anywhere; }
+    .var-key { border-right: 1px solid #e6e6e6; background: #f7f7f5; font-weight: 650; }
     .var-value { color: #474740; }
-    .masked { color: #818177; letter-spacing: 1.5px; }
-    .reveal {
-      padding: 0 10px;
-      border: 0;
-      border-left: 1px solid var(--hair);
-      background: white;
-      color: #60605c;
-      font-size: 11px;
-      cursor: pointer;
-    }
-    .reveal:hover { background: var(--soft); color: #111; }
-    .caption { margin-top: 10px; color: #c9c3b6; font-size: 12px; text-align: right; }
+    .var-value.masked { color: #69695f; letter-spacing: 1px; }
+    .caption { margin-top: 10px; color: #c8cabe; font-size: 12px; }
 
-    .section { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 84px 0; scroll-margin-top: 80px; }
-    .section h2 {
-      font-size: clamp(28px, 4vw, 40px);
-      font-weight: 620;
-      letter-spacing: -0.04em;
-      line-height: 1.2;
-    }
-    .section-lead { max-width: 40em; margin-top: 12px; color: var(--muted); font-size: 17px; }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      margin-top: 32px;
-    }
-    .card {
-      padding: 22px;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: var(--white);
-    }
-    .card .index {
-      display: inline-grid;
-      place-items: center;
-      width: 28px;
-      height: 28px;
-      margin-bottom: 18px;
-      border-radius: 8px;
-      background: var(--black);
-      color: var(--lime);
-      font: 12px/1 var(--mono);
-    }
-    .card h3 { font-size: 18px; letter-spacing: -0.03em; }
-    .card p { margin-top: 8px; color: var(--muted); font-size: 15px; }
+    .section { padding-block: 50px; scroll-margin-top: 65px; }
+    .section + .section { border-top: 1px solid var(--line); }
+    .section h2 { font-size: clamp(26px, 3vw, 37px); font-weight: 670; line-height: 1.2; letter-spacing: -0.035em; }
+    .section-lead { max-width: 44em; margin-top: 11px; color: var(--muted); font-size: 16px; }
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 23px; }
+    .card { padding: 18px 19px; border: 1px solid var(--line); border-radius: 11px; background: #fdfcf7; }
+    .card h3 { font-size: 17px; }
+    .card p { margin-top: 6px; color: var(--muted); font-size: 14px; }
+    .split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: clamp(24px, 5vw, 72px); }
+    .example { padding: 17px 20px; border-radius: 11px; background: var(--night); color: #eeefe5; }
+    .example summary { color: var(--lime); font-size: 14px; font-weight: 620; cursor: pointer; }
+    .example p { margin-top: 9px; color: #d2d4c7; font-size: 13px; }
+    .example pre { margin: 10px 0 0; font: 12px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .skill { padding-block: 33px; }
+    .skill h2 { font-size: clamp(22px, 2.4vw, 29px); }
+    .skill .section-lead { font-size: 15px; }
+    .skill-install { margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .skill-example { margin-top: 16px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 11px; background: #fdfcf7; }
+    .skill-example figcaption { margin-bottom: 7px; color: var(--muted); font-size: 13px; font-weight: 620; }
+    .skill-example blockquote { margin: 0; font-size: 15px; }
+    .skill-window { width: min(100%, 440px); justify-self: center; }
+    .skill-window img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 8px 24px rgb(16 17 14 / 12%); }
+    .skill-window figcaption { margin-top: 10px; color: var(--muted); font-size: 13px; text-align: center; }
+    .download { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .download-actions { display: grid; justify-items: start; gap: 6px; }
+    .release-link { color: var(--muted); font-size: 13px; }
 
-    .split {
-      display: grid;
-      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-      gap: 36px;
-      align-items: center;
+    @media (max-width: 1000px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 30px; }
+      .hero-copy { max-width: 610px; }
+      .hero h1 { text-wrap: wrap; }
+      .preview { width: min(730px, 100%); }
+      .window-body { grid-template-columns: clamp(130px, 23vw, 165px) minmax(0, 1fr); }
     }
-    pre {
-      margin: 0;
-      padding: 22px;
-      overflow: auto;
-      border-radius: 16px;
-      background: var(--black);
-      color: #f4f1ea;
-      font: 13px/1.7 var(--mono);
-      white-space: pre-wrap;
-      overflow-wrap: break-word;
+    @media (max-width: 680px) {
+      .wrap { width: calc(100% - 32px); }
+      .nav-links a:not([href="#agent"]) { display: none; }
+      .nav-inner { gap: 8px; min-height: 56px; }
+      .nav .brand { gap: 6px; }
+      .nav .brand img { width: 20px; height: 20px; }
+      .nav-end { gap: 4px; }
+      .nav .lang-toggle { padding-inline: 4px; font-size: 14px; }
+      .nav .button { padding-inline: 10px; }
+      .hero { padding: 32px 0; }
+      .hero h1 { font-size: clamp(34px, 8vw, 48px); }
+      .lead { font-size: 16px; }
+      .section { padding-block: 35px; }
+      .cards, .split { grid-template-columns: 1fr; }
+      .download { align-items: flex-start; flex-direction: column; }
     }
-    .cmd { color: var(--lime); }
-    .note { margin-top: 14px; color: var(--muted); font-size: 14px; }
-
-    .agent-band {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(260px, 420px);
-      gap: 36px;
-      align-items: center;
+    @media (max-width: 520px) {
+      .window-body { grid-template-columns: 1fr; }
+      .sidebar { display: flex; flex-wrap: wrap; align-items: center; padding: 7px; border-right: 0; border-bottom: 1px solid #e6e6e6; }
+      .scope-label { display: none; }
+      .scope { min-height: 31px; padding-inline: 5px; gap: 4px; font-size: 11px; }
+      .scope svg { width: 12px; height: 12px; }
+      .window-content { min-height: 273px; padding: 13px 10px 15px; }
+      .var-row { grid-template-columns: minmax(100px, 0.94fr) minmax(0, 1.34fr); }
+      .var-key, .var-value { padding-inline: 5px; }
     }
-    .dialogue {
-      padding: 18px;
-      border-radius: 16px;
-      background: var(--white);
-      border: 1px solid var(--line);
-    }
-    .bubble { padding: 12px 14px; border-radius: 12px; font-size: 14px; }
-    .bubble.user { background: var(--paper-deep); }
-    .bubble.reply { margin-top: 8px; background: var(--black); color: #f4f1ea; }
-    .status {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      font: 12px/1.5 var(--mono);
-    }
-    .missing { color: #f0b4b4; }
-    .ok { color: var(--lime); }
-
-    .download {
-      display: flex;
-      justify-content: space-between;
-      gap: 24px;
-      align-items: end;
-      padding: 36px;
-      border-radius: 20px;
-      background: var(--black);
-      color: #f6f3ec;
-    }
-    .download h2 { color: white; }
-    .download p { margin-top: 8px; color: #c9c3b6; }
-    .download .actions { margin-top: 0; }
-    .download .fine { margin-top: 8px; }
-    .download .fine a { color: var(--lime); }
-
-    footer {
-      width: min(1120px, calc(100% - 48px));
-      margin: 0 auto;
-      padding: 0 0 48px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-    footer a { color: var(--ink); }
-
-    :focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-    @media (max-width: 900px) {
-      .nav-links { display: none; }
-      .hero-grid, .cards, .split, .agent-band, .download { grid-template-columns: 1fr; display: grid; }
-      .download { align-items: start; }
-      .hero { padding-bottom: 48px; }
-      .section { padding: 64px 0; }
-    }
-    @media (max-width: 640px) {
-      .nav { padding: 0 16px; }
-      .hero { padding-inline: 16px; }
-      .section, footer { width: min(1120px, calc(100% - 32px)); }
-      h1 { letter-spacing: -0.03em; }
-      .window-body { grid-template-columns: 118px minmax(0, 1fr); }
-      .scope, .settings-label { gap: 6px; padding-inline: 6px; font-size: 11px; }
-      .scope span, .settings-label span { white-space: nowrap; }
-      .var-row { grid-template-columns: minmax(72px, 0.8fr) minmax(0, 1fr) auto; }
-    }
   </style>
-  <script>
-    (function () {
-      var saved = null;
-      try { saved = localStorage.getItem("envmaster.siteLang"); } catch (e) {}
-      var lang = saved === "en" || saved === "zh"
-        ? saved
-        : ((navigator.language || "").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
-      document.documentElement.lang = lang === "en" ? "en" : "zh-Hans";
-      document.documentElement.dataset.lang = lang;
-      document.title = lang === "en"
-        ? "EnvMaster — Environment variables for this Mac"
-        : "EnvMaster — 这台 Mac 的环境变量";
-    })();
-  </script>
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position: absolute">
+    <symbol id="globe-icon" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20z"/>
+    </symbol>
+    <symbol id="folder-icon" viewBox="0 0 24 24">
+      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+    </symbol>
+  </svg>
+
   <header class="nav">
-    <a class="brand" href="#top">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#000"/><circle cx="50" cy="44" r="13" fill="#DCEEB1"/><path d="M50 44 L44.6 71 Q44 74 47 74 H53 Q56 74 55.4 71 Z" fill="#DCEEB1"/></svg>
-      EnvMaster
-    </a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#scopes"><span class="lang-zh">范围</span><span class="lang-en">Scopes</span></a>
-      <a href="#launch"><span class="lang-zh">启动</span><span class="lang-en">Launch</span></a>
-      <a href="#agent"><span class="lang-zh">AI</span><span class="lang-en">AI</span></a>
-    </nav>
-    <div class="nav-end">
-      <button type="button" class="lang-toggle" id="lang-toggle">
-        <span class="lang-zh">EN</span>
-        <span class="lang-en">中文</span>
-      </button>
-      <a class="nav-download" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.0/EnvMaster_0.3.0_universal.dmg">
-        <span class="lang-zh">下载</span><span class="lang-en">Download</span>
-      </a>
+    <div class="wrap nav-inner">
+      <a class="brand" href="#"><img src="favicon.svg" alt="" width="25" height="25">EnvMaster</a>
+      <nav class="nav-links" aria-label="EnvMaster">
+        <a href="#scopes"><span class="lang-zh">变量管理</span><span class="lang-en">Variables</span></a>
+        <a href="#launch"><span class="lang-zh">分组启动</span><span class="lang-en">Group launch</span></a>
+        <a href="#agent">AI Skill</a>
+      </nav>
+      <div class="nav-end">
+        <button type="button" class="lang-toggle" id="lang-toggle">
+          <span class="lang-zh" lang="en">English</span><span class="lang-en" lang="zh-Hans">中文</span>
+        </button>
+        <a class="button" href="#download"><span class="lang-zh">下载</span><span class="lang-en">Download</span></a>
+      </div>
     </div>
   </header>
 
-  <main id="top">
+  <main>
     <section class="hero">
-      <div class="hero-grid">
-        <div>
-          <p class="kicker">macOS 12+</p>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
           <h1>
-            <span class="lang-zh">变量放在<span class="mark">该放的地方。</span></span>
-            <span class="lang-en">Put each variable <span class="mark">where it belongs.</span></span>
+            <span class="lang-zh">不用写命令，<br><strong>也能配环境变量</strong></span>
+            <span class="lang-en">Set environment variables <strong>without typing commands</strong></span>
           </h1>
           <p class="lead">
-            <span class="lang-zh">EnvMaster 管理当前用户的环境变量。全局变量进入之后新开的终端，分组变量留给某一个项目。值写在你的用户目录里。</span>
-            <span class="lang-en">EnvMaster manages environment variables for the current macOS user. Global variables load in new Terminal windows. Group variables stay with one project. The values live in your home directory.</span>
+            <span class="lang-zh">在 EnvMaster 的界面里添加、查找和编辑 Mac 上的环境变量。共用配置放全局，不同项目和环境各用一组，按组打开终端就会加载对应配置。</span>
+            <span class="lang-en">Add, find, and edit environment variables in a single window on your Mac. Keep shared settings global, and open a terminal with the group you’ve saved for each project or environment.</span>
           </p>
-          <div class="actions">
-            <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.0/EnvMaster_0.3.0_universal.dmg">
-              <span class="lang-zh">下载 0.3.0</span><span class="lang-en">Download 0.3.0</span>
-            </a>
-            <a class="button ghost" href="#scopes">
-              <span class="lang-zh">看两种范围</span><span class="lang-en">See the two scopes</span>
-            </a>
-          </div>
-          <p class="fine"><span class="lang-zh">通用安装包 · macOS 12 或更高版本</span><span class="lang-en">Universal · macOS 12 or later</span></p>
+          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg"><span class="lang-zh">下载 macOS 安装包</span><span class="lang-en">Download for macOS</span></a>
+          <p class="fine"><span class="lang-zh">macOS 12+ · Apple 芯片和 Intel</span><span class="lang-en">macOS 12+ · Apple silicon and Intel</span></p>
         </div>
 
-        <div>
-          <div class="window-fit">
-          <div class="window" data-scope="global">
+        <figure class="preview">
+          <div class="window">
             <div class="titlebar">
               <span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#000"/><circle cx="50" cy="44" r="13" fill="#DCEEB1"/><path d="M50 44 L44.6 71 Q44 74 47 74 H53 Q56 74 55.4 71 Z" fill="#DCEEB1"/></svg>
-              EnvMaster
+              <img src="favicon.svg" alt="" width="18" height="18">EnvMaster
             </div>
             <div class="window-body">
               <div class="sidebar">
-                <button type="button" class="scope" data-scope="global" aria-pressed="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                  <span class="lang-zh">全局变量</span><span class="lang-en">Global</span>
+                <button class="scope" type="button" data-scope="global" aria-pressed="true" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#globe-icon"/></svg>
+                  <span class="lang-zh">全局变量</span><span class="lang-en">Global variables</span>
                 </button>
                 <div class="scope-label"><span class="lang-zh">分组</span><span class="lang-en">Groups</span></div>
-                <button type="button" class="scope" data-scope="local" aria-pressed="false">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
-                  <span class="lang-zh">本地开发</span><span class="lang-en">Local</span>
+                <button class="scope" type="button" data-scope="store-local" aria-pressed="false" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
+                  <span class="lang-zh">商城 · 本地</span><span class="lang-en">Store · Local</span>
                 </button>
-                <button type="button" class="scope" data-scope="staging" aria-pressed="false">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
-                  <span class="lang-zh">预发</span><span class="lang-en">Staging</span>
+                <button class="scope" type="button" data-scope="store-staging" aria-pressed="false" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
+                  <span class="lang-zh">商城 · 预发</span><span class="lang-en">Store · Staging</span>
                 </button>
-                <div class="settings-label"><span class="lang-zh">设置</span><span class="lang-en">Settings</span></div>
+                <button class="scope" type="button" data-scope="analytics-local" aria-pressed="false" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
+                  <span class="lang-zh">数据看板 · 本地</span><span class="lang-en">Analytics · Local</span>
+                </button>
+                <button class="scope" type="button" data-scope="analytics-test" aria-pressed="false" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
+                  <span class="lang-zh">数据看板 · 测试</span><span class="lang-en">Analytics · Test</span>
+                </button>
               </div>
 
-              <div class="pane" data-pane="global">
-                <h2><span class="lang-zh">全局变量</span><span class="lang-en">Global variables</span></h2>
-                <p class="desc"><span class="lang-zh">为当前 macOS 用户管理默认加载的变量。</span><span class="lang-en">Variables loaded by default for this Mac account.</span></p>
-                <div class="banner">
-                  <span class="dot" aria-hidden="true"></span>
-                  <div>
-                    <strong><span class="lang-zh">终端加载 · 已启用</span><span class="lang-en">Terminal loading · On</span></strong>
-                    <p><span class="lang-zh">新开的 zsh 会读取这里保存的变量。</span><span class="lang-en">New zsh windows read the variables saved here.</span></p>
+              <div class="window-content" id="preview-content">
+                <h2 id="scope-title" aria-live="polite"><span class="lang-zh">全局变量</span><span class="lang-en">Global variables</span></h2>
+                <div id="global-details">
+                  <p class="window-description"><span class="lang-zh">管理当前 macOS 用户的共用变量。</span><span class="lang-en">Manage shared variables for your macOS user account.</span></p>
+                  <div class="integration">
+                    <div class="integration-title">
+                      <span class="status-dot" aria-hidden="true"></span>
+                      <h3><span class="lang-zh">终端加载</span><span class="lang-en">Load in Terminal</span></h3>
+                      <span class="integration-state"><span class="lang-zh">已启用</span><span class="lang-en">Enabled</span></span>
+                    </div>
+                    <p><span class="lang-zh">新开的 zsh 会读取保存的全局变量。</span><span class="lang-en">New zsh sessions load the saved global variables.</span></p>
                   </div>
                 </div>
-                <div class="var-head"><span><span class="lang-zh">变量</span><span class="lang-en">Variables</span></span><span>3</span></div>
-                <div class="var-row"><span class="var-key">LOG_LEVEL</span><span class="var-value">debug</span><span></span></div>
-                <div class="var-row"><span class="var-key">API_BASE</span><span class="var-value">https://api.example.com</span><span></span></div>
-                <div class="var-row"><span class="var-key">STRIPE_SECRET_KEY</span><span class="var-value masked" data-secret="sk_test_example">••••••••</span><button type="button" class="reveal" aria-pressed="false"><span class="lang-zh when-hidden">查看</span><span class="lang-en when-hidden">Show</span><span class="lang-zh when-shown">隐藏</span><span class="lang-en when-shown">Hide</span></button></div>
-              </div>
-
-              <div class="pane" data-pane="local">
-                <h2><span class="lang-zh">本地开发</span><span class="lang-en">Local</span></h2>
-                <p class="desc"><span class="lang-zh">从终端或项目脚本启动时加载这组变量。</span><span class="lang-en">Loaded when a program starts from Terminal or a project script.</span></p>
-                <div class="banner">
-                  <div>
-                    <strong><span class="lang-zh">分组启动</span><span class="lang-en">Launch with this group</span></strong>
-                    <div class="chips"><span class="lang-zh">复制脚本前缀</span><span class="lang-en">Copy script prefix</span><span class="lang-zh">在终端打开</span><span class="lang-en">Open in Terminal</span></div>
+                <div id="group-details" hidden>
+                  <p class="window-description"><span class="lang-zh">这个分组有自己的一套配置。</span><span class="lang-en">This group has its own set of values.</span></p>
+                  <div class="integration group">
+                    <h3><span class="lang-zh">分组启动</span><span class="lang-en">Launch with group</span></h3>
+                    <p><span class="lang-zh">启动时加载本组的变量，同名变量以本组为准。</span><span class="lang-en">Load this group’s variables at launch. Group values take precedence.</span></p>
                   </div>
                 </div>
-                <div class="var-head"><span><span class="lang-zh">变量</span><span class="lang-en">Variables</span></span><span>2</span></div>
-                <div class="var-row"><span class="var-key">DATABASE_URL</span><span class="var-value">postgres://localhost/app</span><span></span></div>
-                <div class="var-row"><span class="var-key">LOG_LEVEL</span><span class="var-value">debug</span><span></span></div>
-              </div>
-
-              <div class="pane" data-pane="staging">
-                <h2><span class="lang-zh">预发</span><span class="lang-en">Staging</span></h2>
-                <p class="desc"><span class="lang-zh">同名变量优先使用这一组的值。</span><span class="lang-en">When names match, this group takes precedence.</span></p>
-                <div class="banner">
-                  <div>
-                    <strong><span class="lang-zh">分组启动</span><span class="lang-en">Launch with this group</span></strong>
-                    <p><span class="lang-zh">输入 exit 即可退出这次分组会话。</span><span class="lang-en">Type exit to leave the group session.</span></p>
-                  </div>
-                </div>
-                <div class="var-head"><span><span class="lang-zh">变量</span><span class="lang-en">Variables</span></span><span>2</span></div>
-                <div class="var-row"><span class="var-key">API_BASE</span><span class="var-value">https://staging.example.com</span><span></span></div>
-                <div class="var-row"><span class="var-key">SENTRY_DSN</span><span class="var-value masked" data-secret="https://example@sentry.invalid/1">••••••••</span><button type="button" class="reveal" aria-pressed="false"><span class="lang-zh when-hidden">查看</span><span class="lang-en when-hidden">Show</span><span class="lang-zh when-shown">隐藏</span><span class="lang-en when-shown">Hide</span></button></div>
+                <h3 class="variable-heading">
+                  <span class="lang-zh">变量</span><span class="lang-en">Variables</span><span class="variable-count">3</span>
+                </h3>
+                <ul class="var-list" data-variables="global">
+                  <li class="var-row"><code class="var-key">EDITOR</code><span class="var-value">code</span></li>
+                  <li class="var-row"><code class="var-key">LANG</code><span class="var-value masked">••••••••</span></li>
+                  <li class="var-row"><code class="var-key">NPM_CONFIG_FUND</code><span class="var-value masked">••••••••</span></li>
+                </ul>
+                <ul class="var-list" data-variables="store-local" hidden>
+                  <li class="var-row"><code class="var-key">API_BASE_URL</code><span class="var-value">http://localhost:3000</span></li>
+                  <li class="var-row"><code class="var-key">PAYMENT_MODE</code><span class="var-value">mock</span></li>
+                  <li class="var-row"><code class="var-key">CHECKOUT_DEBUG</code><span class="var-value">true</span></li>
+                </ul>
+                <ul class="var-list" data-variables="store-staging" hidden>
+                  <li class="var-row"><code class="var-key">API_BASE_URL</code><span class="var-value">https://store.staging.example.com</span></li>
+                  <li class="var-row"><code class="var-key">PAYMENT_MODE</code><span class="var-value">sandbox</span></li>
+                  <li class="var-row"><code class="var-key">CHECKOUT_DEBUG</code><span class="var-value">false</span></li>
+                </ul>
+                <ul class="var-list" data-variables="analytics-local" hidden>
+                  <li class="var-row"><code class="var-key">API_BASE_URL</code><span class="var-value">http://localhost:4100</span></li>
+                  <li class="var-row"><code class="var-key">REPORT_DATASET</code><span class="var-value">sample</span></li>
+                  <li class="var-row"><code class="var-key">CACHE_TTL</code><span class="var-value">0</span></li>
+                </ul>
+                <ul class="var-list" data-variables="analytics-test" hidden>
+                  <li class="var-row"><code class="var-key">API_BASE_URL</code><span class="var-value">https://analytics.test.example.com</span></li>
+                  <li class="var-row"><code class="var-key">REPORT_DATASET</code><span class="var-value">qa_fixtures</span></li>
+                  <li class="var-row"><code class="var-key">CACHE_TTL</code><span class="var-value">60</span></li>
+                </ul>
               </div>
             </div>
           </div>
-          </div>
-          <p class="caption"><span class="lang-zh">界面示意，数值为示例。点左侧分组可以切换。</span><span class="lang-en">Sample interface. Choose a group on the left.</span></p>
+          <figcaption class="caption">
+            <span class="lang-zh">首页预览 · 选择全局变量或任一分组，查看对应配置。</span>
+            <span class="lang-en">Home preview · Select Global variables or a group to see its settings.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <section class="section" id="scopes">
+        <h2><span class="lang-zh">共用配置放全局，项目配置分组管</span><span class="lang-en">Shared defaults and separate project settings</span></h2>
+        <div class="cards">
+          <article class="card">
+            <h3><span class="lang-zh">填表就能添加变量</span><span class="lang-en">Add variables with a simple form</span></h3>
+            <p><span class="lang-zh">工具提示你设置 API 密钥？点「添加变量」，填入工具要求的变量名和你拿到的密钥，再保存。以后要换值，按名称搜索就能编辑。</span><span class="lang-en">A tool asks for an API key? Click “Add variable,” enter the variable name it expects and the key you received, then save. Search by name whenever you need to update it.</span></p>
+          </article>
+          <article class="card">
+            <h3><span class="lang-zh">新开终端，常用变量自动加载</span><span class="lang-en">Reuse variables in new terminals</span></h3>
+            <p><span class="lang-zh">把常用变量保存在「全局变量」，点「启用终端加载」。之后每次新开 zsh 终端都会读取保存的值，省去重复输入。</span><span class="lang-en">Save settings under “Global variables” and click “Enable automatic loading.” New interactive zsh sessions will load the saved values automatically.</span></p>
+          </article>
+          <article class="card">
+            <h3><span class="lang-zh">按项目和环境隔离配置</span><span class="lang-en">Keep project environments separate</span></h3>
+            <p><span class="lang-zh">同一个项目在开发和测试时要连不同的数据库？给两个环境各建一组，同名变量可以分别保存不同的值。启动时选对应分组，省去来回修改。</span><span class="lang-en">Use a different database for development and testing? Create a group for each environment and save a different value under the same variable name. Pick a group at launch and reuse its settings.</span></p>
+          </article>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="section" id="scopes">
-      <h2><span class="lang-zh">全局一份，项目一份。</span><span class="lang-en">One set for the Mac. One set for a project.</span></h2>
-      <p class="section-lead">
-        <span class="lang-zh">程序仍用各自语言的环境变量接口读取，比如 <code>process.env.API_KEY</code> 或 <code>os.environ["API_KEY"]</code>。</span>
-        <span class="lang-en">Programs still read them through their own APIs, such as <code>process.env.API_KEY</code> or <code>os.environ["API_KEY"]</code>.</span>
-      </p>
-      <div class="cards">
-        <article class="card">
-          <span class="index">01</span>
-          <h3><span class="lang-zh">全局变量</span><span class="lang-en">Global variables</span></h3>
-          <p>
-            <span class="lang-zh">适合各个项目都要用的值。启用终端加载后，新开的交互式 zsh 会读到最新保存的变量。关掉 EnvMaster 也仍然有效。</span>
-            <span class="lang-en">For values every project needs. With Terminal loading on, new interactive zsh sessions read the latest saved variables. They remain available after you quit EnvMaster.</span>
-          </p>
-        </article>
-        <article class="card">
-          <span class="index">02</span>
-          <h3><span class="lang-zh">分组</span><span class="lang-en">Groups</span></h3>
-          <p>
-            <span class="lang-zh">适合一个项目或一种环境。可以在终端打开，或把命令复制进去。同名变量用分组里的值。输入 exit 就退出这次会话。</span>
-            <span class="lang-en">For one project or one environment. Open a group in Terminal, or paste its command. When a name matches, the group value wins. Type exit to leave that session.</span>
-          </p>
-        </article>
-        <article class="card">
-          <span class="index">03</span>
-          <h3><span class="lang-zh">跟着项目启动</span><span class="lang-en">Launch with the project</span></h3>
-          <p>
-            <span class="lang-zh">把脚本前缀放在原来的启动命令前面。每次启动都读这组最新的变量，项目目录和 IDE 传入的环境都保留。</span>
-            <span class="lang-en">Place the script prefix before the command you already use. Each launch reads the latest group values and keeps the project directory and the environment from your IDE.</span>
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section" id="launch">
-      <div class="split">
+      <section class="section split" id="launch">
         <div>
-          <h2><span class="lang-zh">前缀放在启动命令前面。</span><span class="lang-en">Put the prefix in front of the start command.</span></h2>
+          <h2><span class="lang-zh">选好分组，直接打开终端</span><span class="lang-en">Open a terminal with the group you choose</span></h2>
           <p class="section-lead">
-            <span class="lang-zh">在 EnvMaster 里选中分组，复制脚本前缀。前缀里只有应用路径和分组 ID，变量值仍由 EnvMaster 管理。<code>--</code> 后面保留一个空格。</span>
-            <span class="lang-en">Select a group in EnvMaster and copy the script prefix. The prefix carries the app path and the group ID. EnvMaster still stores the values. Keep the space after <code>--</code>.</span>
-          </p>
-          <p class="note">
-            <span class="lang-zh">仓库里的 package.json 可以继续用原来的 dev。本机另加一个入口，或在 IDE 的运行配置里设置 ENVMASTER_GROUP_ID，每台 Mac 使用自己的分组。</span>
-            <span class="lang-en">The shared package.json can keep its original dev script. Add a local entry, or set ENVMASTER_GROUP_ID in the IDE run configuration so each Mac uses its own group.</span>
+            <span class="lang-zh">在 EnvMaster 选中分组，点「在终端打开」。新窗口会加载这组变量，你可以在里面照常启动项目。遇到同名的全局变量，以这组的值为准。</span>
+            <span class="lang-en">Select a group in EnvMaster and click “Open in Terminal.” The new window loads the group’s variables, so you can start your project as usual. Group values take precedence over matching global variables.</span>
           </p>
         </div>
-        <div>
-          <pre class="lang-zh"><code>{
+        <details class="example">
+          <summary><span class="lang-zh">在 IDE 或项目脚本中使用分组</span><span class="lang-en">Use a group in your IDE or a project script</span></summary>
+          <p>
+            <span class="lang-zh">点「复制脚本前缀」，把它加到原有启动命令前。下面以 Vite 为例，<code>GROUP_ID</code> 对应应用生成的分组 ID。</span>
+            <span class="lang-en">Click “Copy script prefix” and paste it before your usual startup command. This example uses Vite. Replace <code>GROUP_ID</code> with the group ID provided by the app.</span>
+          </p>
+          <pre><code>{
   "scripts": {
-    "dev": "<span class="cmd">'/Applications/<wbr>EnvMaster.app/<wbr>Contents/MacOS/<wbr>envmaster' group-run '分组ID'</span> -- npm run dev"
+    "dev:envmaster": "'/Applications/EnvMaster.app/Contents/MacOS/envmaster' group-run 'GROUP_ID' -- vite"
   }
 }</code></pre>
-          <pre class="lang-en"><code>{
-  "scripts": {
-    "dev": "<span class="cmd">'/Applications/<wbr>EnvMaster.app/<wbr>Contents/MacOS/<wbr>envmaster' group-run 'GROUP_ID'</span> -- npm run dev"
-  }
-}</code></pre>
-        </div>
-      </div>
-    </section>
+        </details>
+      </section>
 
-    <section class="section" id="agent">
-      <div class="agent-band">
+      <section class="section split skill" id="agent">
         <div>
-          <h2><span class="lang-zh">让 AI 检查缺了什么。</span><span class="lang-en">Let an agent see what is missing.</span></h2>
+          <h2><span class="lang-zh">AI 引导配置，密钥由你在本机填写</span><span class="lang-en">AI guides setup. You enter the key on your Mac.</span></h2>
           <p class="section-lead">
-            <span class="lang-zh">设置里可以给 Codex 和 Claude Code 安装 Skill。查询只返回变量名和状态：已配置、空值或缺失。需要密钥时，EnvMaster 打开录入窗口，由你填写。</span>
-            <span class="lang-en">Install the skill for Codex and Claude Code from Settings. A query returns the variable name and a status: configured, empty, or missing. When a secret is needed, EnvMaster opens a window and you enter it.</span>
+            <span class="lang-zh">EnvMaster Skill 会引导 AI 帮你确认变量名和分组，再打开本机录入窗口，由你填写并保存密钥。<strong>相比直接把密钥发给 AI，在 EnvMaster 里填写可以避免密钥留在聊天记录中，减少暴露风险。</strong></span>
+            <span class="lang-en">The EnvMaster skill guides your AI assistant to identify the variable, help you choose a group, and open the app’s input window. You enter and save the key on your Mac. <strong>Compared with sending the key to an AI assistant, entering it in EnvMaster reduces exposure by keeping it out of the chat history.</strong></span>
           </p>
-          <p class="note">
-            <span class="lang-zh">每个本地 Git 工作副本可以绑定一个分组，在仓库子目录里也能用。</span>
-            <span class="lang-en">Each local Git checkout can be bound to one group, including from a subdirectory of the repo.</span>
+          <p class="skill-install">
+            <span class="lang-zh">在「设置 → AI Skill」一键安装，支持 Codex 和 Claude Code。</span>
+            <span class="lang-en">Install the skill for Codex and Claude Code from Settings → AI Skill.</span>
           </p>
+          <figure class="skill-example">
+            <figcaption><span class="lang-zh">可以这样告诉 AI</span><span class="lang-en">Try this prompt</span></figcaption>
+            <blockquote>
+              <p><span class="lang-zh">我想在本地试发邮件。用 EnvMaster 帮我配置环境变量，打开录入窗口，我来填 API 密钥。</span><span class="lang-en">I want to test sending email locally. Help me set up the environment variables with EnvMaster and open the input window so I can enter the API key.</span></p>
+            </blockquote>
+          </figure>
         </div>
-        <div class="dialogue">
-          <div class="bubble user">
-            <span class="lang-zh">用 EnvMaster 检查这个项目缺哪些环境变量。</span>
-            <span class="lang-en">Use EnvMaster to check which environment variables this project is missing.</span>
-          </div>
-          <div class="bubble reply">
-            <span class="lang-zh">绑定分组「本地开发」后：</span>
-            <span class="lang-en">After binding the “Local” group:</span>
-            <div class="status"><span>LOG_LEVEL</span><span class="ok">configured</span></div>
-            <div class="status"><span>STRIPE_SECRET_KEY</span><span class="missing">missing</span></div>
-          </div>
-        </div>
-      </div>
-    </section>
+        <figure class="skill-window">
+          <img src="assets/ai-credential-window.png" width="440" height="345" loading="lazy" alt="EnvMaster — MAIL_API_KEY">
+          <figcaption><span class="lang-zh">AI 打开的 EnvMaster 密钥录入窗口</span><span class="lang-en">EnvMaster’s key entry window, opened by AI</span></figcaption>
+        </figure>
+      </section>
 
-    <section class="section" id="download">
-      <div class="download">
+      <section class="section download" id="download">
         <div>
-          <h2><span class="lang-zh">装在这台 Mac 上。</span><span class="lang-en">Install it on this Mac.</span></h2>
-          <p>
-            <span class="lang-zh">当前版本 0.3.0。安装包发布在 GitHub Releases，适用于 macOS 12 或更高版本。</span>
-            <span class="lang-en">Current version 0.3.0. The installer is on GitHub Releases and supports macOS 12 or later.</span>
-          </p>
+          <h2><span class="lang-zh">下载 EnvMaster</span><span class="lang-en">Download EnvMaster</span></h2>
+          <p class="section-lead"><span class="lang-zh">0.3.1 · macOS 12 或更高版本 · Apple 芯片和 Intel</span><span class="lang-en">0.3.1 · macOS 12 or later · Apple silicon and Intel</span></p>
         </div>
-        <div>
-          <div class="actions">
-            <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.0/EnvMaster_0.3.0_universal.dmg">
-              <span class="lang-zh">下载安装包</span><span class="lang-en">Download the installer</span>
-            </a>
-          </div>
-          <p class="fine"><a href="https://github.com/Jarvis2018/envmaster-releases/releases">GitHub Releases</a></p>
+        <div class="download-actions">
+          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg"><span class="lang-zh">下载通用安装包</span><span class="lang-en">Download universal installer</span></a>
+          <a class="release-link" href="https://github.com/Jarvis2018/envmaster-releases/releases"><span class="lang-zh">查看版本记录</span><span class="lang-en">Release history</span></a>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
-  <footer>
-    <p>
-      <span class="lang-zh">变量以明文保存在 ~/.envmaster，文件权限限于当前用户。EnvMaster 不会上传这些值。能够读取你用户目录的程序，仍然可以打开这些文件。</span>
-      <span class="lang-en">Values are stored in plaintext in ~/.envmaster, readable only by your user account. EnvMaster does not upload them. Anything that can read your home directory can still open these files.</span>
-    </p>
-  </footer>
-
   <script>
-    document.getElementById("lang-toggle").addEventListener("click", function () {
-      var next = document.documentElement.dataset.lang === "zh" ? "en" : "zh";
-      document.documentElement.dataset.lang = next;
-      document.documentElement.lang = next === "en" ? "en" : "zh-Hans";
-      document.title = next === "en"
-        ? "EnvMaster — Environment variables for this Mac"
-        : "EnvMaster — 这台 Mac 的环境变量";
-      try { localStorage.setItem("envmaster.siteLang", next); } catch (e) {}
+    const root = document.documentElement;
+    const titles = { zh: "EnvMaster · Mac 环境变量管理", en: "EnvMaster · Environment variables for macOS" };
+    document.title = titles[root.dataset.lang];
+
+    document.getElementById("lang-toggle").addEventListener("click", () => {
+      const lang = root.dataset.lang === "zh" ? "en" : "zh";
+      root.dataset.lang = lang;
+      root.lang = lang === "zh" ? "zh-Hans" : "en";
+      document.title = titles[lang];
+      try { localStorage.setItem("envmaster.siteLang", lang); } catch {}
     });
 
-    document.querySelector(".window").addEventListener("click", function (event) {
-      var scope = event.target.closest("[data-scope]");
-      if (scope && scope.classList.contains("scope")) {
-        this.dataset.scope = scope.dataset.scope;
-        this.querySelectorAll(".scope").forEach(function (button) {
-          button.setAttribute("aria-pressed", button === scope ? "true" : "false");
-        });
-        return;
-      }
-      var reveal = event.target.closest(".reveal");
-      if (!reveal) return;
-      var value = reveal.parentElement.querySelector(".var-value");
-      var shown = reveal.getAttribute("aria-pressed") === "true";
-      reveal.setAttribute("aria-pressed", shown ? "false" : "true");
-      value.textContent = shown ? "••••••••" : value.dataset.secret;
-      value.classList.toggle("masked", shown);
-    });
+    const scopeButtons = document.querySelectorAll("[data-scope]");
+    const variableLists = document.querySelectorAll("[data-variables]");
+    const scopeTitle = document.getElementById("scope-title");
+    const variableCount = document.querySelector(".variable-count");
+    for (const button of scopeButtons) {
+      button.addEventListener("click", () => {
+        if (button.getAttribute("aria-pressed") === "true") return;
+        const scope = button.dataset.scope;
+        for (const item of scopeButtons) item.setAttribute("aria-pressed", String(item === button));
+        scopeTitle.replaceChildren(...Array.from(button.querySelectorAll("span"), (label) => label.cloneNode(true)));
+        document.getElementById("global-details").hidden = scope !== "global";
+        document.getElementById("group-details").hidden = scope === "global";
+        for (const list of variableLists) {
+          list.hidden = list.dataset.variables !== scope;
+          if (!list.hidden) variableCount.textContent = list.children.length;
+        }
+      });
+    }
   </script>
 </body>
 </html>

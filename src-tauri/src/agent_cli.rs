@@ -12,6 +12,8 @@ pub(crate) const RUN_COMMAND: &str = "project-run";
 
 const HELP: &str = "Usage:
   envmaster agent groups
+  envmaster agent current-group
+  envmaster agent create-group <NAME>
   envmaster agent bind <GROUP_ID>
   envmaster agent check [--global] [NAME...]
   envmaster agent set [--global] <NAME> <NON_SECRET_VALUE>
@@ -42,6 +44,8 @@ pub(crate) fn run(args: impl Iterator<Item = OsString>) -> i32 {
             return 0;
         }
         ["groups"] => groups::list().and_then(json),
+        ["current-group"] => Project::current().and_then(|project| json(project.group()?)),
+        ["create-group", name] => groups::create(name).and_then(json),
         ["bind", id] => Project::current().and_then(|mut project| json(project.bind(id)?)),
         ["check", "--global", names @ ..] => user_env::check(names).and_then(json),
         ["check", names @ ..] => Project::current().and_then(|project| json(project.check(names)?)),

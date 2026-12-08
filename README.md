@@ -24,11 +24,11 @@ EnvMaster 是一个管理当前 macOS 用户环境变量的图形化工具。变
 
 团队共享 `package.json` 时，可以保留原来的 `dev`，再用 `dev:envmaster` 作为本机调试入口。将示例里的 `'分组ID'` 换成 `\"$ENVMASTER_GROUP_ID\"`，并在 IDE 的本地运行配置中设置 `ENVMASTER_GROUP_ID`，每台 Mac 就能选用自己的分组。
 
-## 用 EnvMaster 给 AI 配置环境变量
+## 让 AI 引导配置环境变量
 
-首次打开 EnvMaster 时，主界面会提示安装 [envmaster Skill](skills/envmaster/SKILL.md)。也可以随时打开「设置 → AI Skill」，点击「一键安装」。应用会同时将内置 Skill 写入 `~/.agents/skills/envmaster/SKILL.md`（Codex）和 `~/.claude/skills/envmaster/SKILL.md`（Claude Code）。如果同一路径已有内容不同的 Skill，EnvMaster 会保留原文件并显示状态。其他客户端可以手动复制 `EnvMaster.app/Contents/Resources/skills/envmaster` 到相应的 Skill 目录。
+首次打开 EnvMaster 时，主界面会提示安装 [envmaster Skill](skills/envmaster/SKILL.md)。也可以在「设置 → AI Skill」点击「一键安装」。应用会将内置 Skill 写入 `~/.agents/skills/envmaster/SKILL.md`（Codex）和 `~/.claude/skills/envmaster/SKILL.md`（Claude Code）。原样安装的旧版内置 Skill 可在这里点击「更新 Skill」，自行修改过的 Skill 会保留。其他客户端可以手动复制 `EnvMaster.app/Contents/Resources/skills/envmaster` 到相应的 Skill 目录。
 
-安装后，从设置复制试用指令即可检查全局或项目变量。项目第一次使用时，AI 会帮你选择并绑定分组。Agent CLI 的变量查询只返回状态和名称。EnvMaster 使用现有的明文存储和启动机制，能访问用户文件或已注入变量的进程仍可接触实际值。
+安装或更新后，在项目目录打开新的 AI 会话，从设置复制试用指令。AI 会和你确认要配的变量及分组，再打开 EnvMaster 的本机录入窗口。你在窗口里填写密钥，AI 可以查询保存状态。密钥无需发送到对话中。EnvMaster 以明文保存变量，有权访问用户文件或继承这些变量的进程仍可读取实际值。
 
 也可以手动运行以下命令。示例使用默认安装路径。如果已把 `envmaster` 加入 PATH，可直接使用命令名。
 
@@ -42,6 +42,9 @@ em=/Applications/EnvMaster.app/Contents/MacOS/envmaster
 
 # 在项目目录运行以下命令
 "$em" agent groups
+"$em" agent current-group
+# 没有合适的分组时，创建后使用返回的 ID
+"$em" agent create-group '项目名 · 本地开发'
 "$em" agent bind '替换为分组ID'
 "$em" agent check LOG_LEVEL STRIPE_SECRET_KEY
 "$em" agent set LOG_LEVEL debug

@@ -22,7 +22,7 @@ interface Group {
 }
 
 type SkillInstallation = { client: string; directory: string } & (
-  | { state: "missing" | "installed" | "conflict" }
+  | { state: "missing" | "installed" | "update_available" | "conflict" }
   | { state: "failed"; error: string }
 );
 
@@ -245,7 +245,8 @@ export default function App() {
 
   const activeGroup = groups?.find((group) => group.id === groupId);
   const hasInstalledSkill = agentSkills?.some(({ state }) => state === "installed");
-  const canInstallSkill = agentSkills?.some(({ state }) => state === "missing" || state === "failed");
+  const hasSkillUpdate = agentSkills?.some(({ state }) => state === "update_available");
+  const canInstallSkill = hasSkillUpdate || agentSkills?.some(({ state }) => state === "missing" || state === "failed");
   const showSkillPrompt = !skillPromptDismissed && !hasInstalledSkill
     && agentSkills?.some(({ state }) => state === "missing");
   const search = query.trim().toLowerCase();
@@ -397,8 +398,7 @@ export default function App() {
 
   function copySkillPrompt() {
     void run(async () => {
-      const text = activeGroup ? t.agentSkillProjectExample : t.agentSkillGlobalExample;
-      await invoke("copy_text", { text });
+      await invoke("copy_text", { text: t.agentSkillExample });
       setSkillPromptCopied(true);
     }, setAgentSkillError);
   }
@@ -899,7 +899,7 @@ export default function App() {
               )}
               {(canInstallSkill || (!agentSkills && agentSkillError)) && (
                 <button type="button" className="btn primary" disabled={busy} onClick={installSkill}>
-                  {installingSkill ? t.agentSkillInstalling : t.agentSkillInstall}
+                  {installingSkill ? t.agentSkillInstalling : hasSkillUpdate ? t.agentSkillUpdate : t.agentSkillInstall}
                 </button>
               )}
             </div>
