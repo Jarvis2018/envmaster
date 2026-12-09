@@ -83,3 +83,7 @@ npm ci
 npm run tauri dev
 npm run tauri build
 ```
+
+## 许可证
+
+EnvMaster 源代码采用 [MIT 许可证](LICENSE)。仓库中的 Lucide 图标采用 [ISC 许可证](public/icons/lucide/LICENSE.txt)。
