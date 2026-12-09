@@ -56,26 +56,6 @@ em=/Applications/EnvMaster.app/Contents/MacOS/envmaster
 - `set` 用于已知的普通配置，遇到已有变量会报错。需要填密钥时，`prompt` 会打开 EnvMaster 录入窗口，可补充空值或新增变量。录入完成后再查一次状态。
 - 启用「终端加载」后，新开的交互式 zsh 会读取全局变量。需要加载分组时，在本机用 `"$em" project-run -- npm run dev` 启动，把 `npm run dev` 换成项目原有的启动命令。
 
-## 发布应用更新
-
-安装包发布到 [envmaster-releases](https://github.com/Jarvis2018/envmaster-releases/releases)，客户端从 [GitHub Gist](https://gist.github.com/Jarvis2018/633b335ea0c208d644a8273f0696e2dd) 读取 `update.json`。清单示例：
-
-```json
-{
-  "version": "0.3.0",
-  "minimumSupportedVersion": "0.2.0",
-  "downloadUrl": "https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.0/EnvMaster_0.3.0_universal.dmg",
-  "notes": "更新说明"
-}
-```
-
-打包前确认 `src-tauri/tauri.conf.json` 的 `plugins.envmasterUpdates.feedUrl` 指向不带提交哈希的 Raw 地址。每次发版先把 DMG 上传到 GitHub Release 并确认能下载，再编辑同一份 Gist。已接入该地址的客户端会读取新的清单。
-
-- `version` 是可下载的最新版本，须与 DMG 中的版本一致。`notes` 可以省略。
-- `minimumSupportedVersion` 可以省略。已安装版本低于它时，应用联网检查到新版后会显示强制更新弹窗。将最低支持版本设为最新版本，可以要求所有旧版升级。
-- 「设置 → 检查更新」会显示普通更新，用户可以选「稍后」。应用启动时也会检查强制更新。检查服务不可达时，应用仍可启动。
-- 下载按钮会在浏览器打开 GitHub Release 的 DMG。退出应用，安装新版后再打开。关闭弹窗和退出应用是独立操作。
-
 ## 开发
 
 ```sh
