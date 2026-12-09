@@ -15,12 +15,9 @@
 
 </div>
 
-```mermaid
-flowchart LR
-    global["全局变量"] -->|"启用终端加载"| zsh["新开的交互式 zsh 会话"]
-    group["分组变量"] --> terminal["以该分组打开的终端"]
-    group --> command["项目脚本或命令"]
-```
+<p align="center">
+  <img src="docs/assets/envmaster-app.png" alt="EnvMaster 主界面，显示项目分组和环境变量列表" width="900">
+</p>
 
 ## 快速开始
 

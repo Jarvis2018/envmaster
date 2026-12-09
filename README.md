@@ -15,12 +15,9 @@ English · [简体中文](README.zh-CN.md)
 
 </div>
 
-```mermaid
-flowchart LR
-    global["Global variables"] -->|"Automatic loading enabled"| zsh["New interactive zsh sessions"]
-    group["Group variables"] --> terminal["Terminal session opened with the group"]
-    group --> command["Project script or command"]
-```
+<p align="center">
+  <img src="docs/assets/envmaster-app.png" alt="EnvMaster showing a project group and its environment variables" width="900">
+</p>
 
 ## Quick start
 
