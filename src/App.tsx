@@ -229,7 +229,6 @@ export default function App() {
   const [groupMenu, setGroupMenu] = useState<{ group: Group; trigger: HTMLButtonElement } | null>(null);
   const [groupName, setGroupName] = useState("");
   const [draft, setDraft] = useState<Variable>({ key: "", value: "" });
-  const [editValueVisible, setEditValueVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -407,7 +406,6 @@ export default function App() {
     setDialog(null);
     setGroupName("");
     setDraft({ key: "", value: "" });
-    setEditValueVisible(false);
     setDialogError("");
   }
 
@@ -416,7 +414,6 @@ export default function App() {
     setActionError("");
     setDialogError("");
     setDraft({ key: "", value: "" });
-    setEditValueVisible(true);
     setDialog({ kind: "edit", originalKey: null });
   }
 
@@ -426,7 +423,6 @@ export default function App() {
       const value = await readValue(key);
       setDialogError("");
       setDraft({ key, value });
-      setEditValueVisible(false);
       setDialog({ kind: "edit", originalKey: key });
     });
   }
@@ -588,27 +584,17 @@ export default function App() {
                 disabled={busy}
               />
             </label>
-            {editValueVisible ? (
-              <label className="field">
-                {t.variableValue}
-                <textarea
-                  value={draft.value}
-                  onChange={(event) => setDraft({ ...draft, value: event.currentTarget.value })}
-                  rows={4}
-                  spellCheck={false}
-                  autoComplete="off"
-                  disabled={busy}
-                />
-              </label>
-            ) : (
-              <div className="field">
-                <span>{t.variableValue}</span>
-                <div className="masked-field">
-                  <span aria-label={t.hiddenValue}>••••••••</span>
-                  <button type="button" className="btn ghost" disabled={busy} onClick={() => setEditValueVisible(true)}>{t.showAndEdit}</button>
-                </div>
-              </div>
-            )}
+            <label className="field">
+              {t.variableValue}
+              <textarea
+                value={draft.value}
+                onChange={(event) => setDraft({ ...draft, value: event.currentTarget.value })}
+                rows={4}
+                spellCheck={false}
+                autoComplete="off"
+                disabled={busy}
+              />
+            </label>
           </>
         )}
         {dialogError && <p className="feedback" role="alert">{localizedError(dialogError, language)}</p>}

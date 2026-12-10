@@ -531,7 +531,7 @@ code, .mono { font-family: var(--mono); }
 
 .field { display: grid; gap: 4px; font-size: 12px; }
 
-.field input, .field textarea, .masked-field {
+.field input, .field textarea {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--hairline);
@@ -542,15 +542,6 @@ code, .mono { font-family: var(--mono); }
 
 .field textarea { resize: vertical; font-family: var(--mono); }
 .field input:focus, .field textarea:focus { border-color: var(--primary); }
-
-.masked-field {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 51px;
-  gap: 8px;
-  color: var(--muted);
-}
 
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
 
