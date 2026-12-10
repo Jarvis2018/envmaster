@@ -1,168 +1,179 @@
 <!DOCTYPE html>
-<html lang="zh-Hans" data-lang="zh">
+<html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EnvMaster · Mac 环境变量管理</title>
-  <meta name="description" content="在 Mac 上用图形界面配置环境变量，填写变量名和值即可保存。用 EnvMaster 管理全局变量，按项目和环境独立分组。">
+  <script>
+    (() => {
+      const bot = /bot|crawl|spider|slurp|facebookexternalhit|embedly|bytespider|petalbot|ccbot|chatgpt|claude|anthropic|perplexity|meta-external|cohere|gemini|inspectiontool|semrush|ahrefs|mj12|dotbot|qwant|sogou|yandex|baidu|duckduck/i;
+      if (bot.test(navigator.userAgent || "")) return;
+      try {
+        if (sessionStorage.getItem("envmaster.langLocked") === "1") return;
+        const page = document.documentElement.lang.toLowerCase().startsWith("zh") ? "zh" : "en";
+        const saved = localStorage.getItem("envmaster.siteLang");
+        const primary = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+        const lang = saved === "zh" || saved === "en" ? saved : primary.toLowerCase().startsWith("zh") ? "zh" : "en";
+        sessionStorage.setItem("envmaster.langLocked", "1");
+        if (lang === page) return;
+        const bare = location.pathname.replace(/index\.html$/, "");
+        const root = bare.replace(/en\/?$/, "");
+        const base = root.endsWith("/") ? root : root + "/";
+        location.replace((lang === "en" ? base + "en/" : base) + location.search + location.hash);
+      } catch {}
+    })();
+  </script>
+  <title>Mac 环境变量管理工具 EnvMaster：不用写命令</title>
+  <meta name="description" content="EnvMaster 是 Mac 上的图形化环境变量工具。在窗口里添加和编辑变量，全局配置自动载入新的 zsh，项目和环境分组管理。API 密钥在本机填写，不进入 AI 聊天记录。支持 macOS 12 及以上。">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#10110e">
+  <meta name="application-name" content="EnvMaster">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://jarvis2018.github.io/envmaster/">
-  <meta property="og:title" content="EnvMaster · Mac 环境变量管理">
-  <meta property="og:description" content="不用写命令，也能配置 Mac 上的环境变量。共用配置放全局，按项目和环境独立分组。">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jarvis2018.github.io/envmaster/">
+  <link rel="alternate" hreflang="en" href="https://jarvis2018.github.io/envmaster/en/">
+  <link rel="alternate" hreflang="x-default" href="https://jarvis2018.github.io/envmaster/en/">
+  <link rel="alternate" type="text/plain" href="https://jarvis2018.github.io/envmaster/llms.txt" title="给 AI 系统的纯文本说明">
+  <link rel="stylesheet" href="site.css">
+  <meta property="og:site_name" content="EnvMaster">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Mac 环境变量管理工具 EnvMaster：不用写命令">
+  <meta property="og:description" content="在窗口里管理 Mac 环境变量。全局配置自动载入新的 zsh，项目和环境各自分组。API 密钥在本机填写，不进入 AI 聊天记录。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jarvis2018.github.io/envmaster/">
-  <script>
-    try {
-      const preference = localStorage.getItem("envmaster.siteLang");
-      const lang = preference === "zh" || preference === "en" ? preference :
-        navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
-      document.documentElement.dataset.lang = lang;
-      document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
-    } catch {}
+  <meta property="og:image" content="https://jarvis2018.github.io/envmaster/assets/envmaster-app.png">
+  <meta property="og:image:alt" content="EnvMaster 主界面，显示项目分组和环境变量列表">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="900">
+  <meta property="og:image:height" content="580">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mac 环境变量管理工具 EnvMaster：不用写命令">
+  <meta name="twitter:description" content="在窗口里管理 Mac 环境变量。全局配置自动载入新的 zsh，项目和环境各自分组。API 密钥在本机填写。">
+  <meta name="twitter:image" content="https://jarvis2018.github.io/envmaster/assets/envmaster-app.png">
+  <meta name="twitter:image:alt" content="EnvMaster 主界面，显示项目分组和环境变量列表">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://jarvis2018.github.io/envmaster/#organization",
+          "name": "EnvMaster",
+          "url": "https://jarvis2018.github.io/envmaster/",
+          "sameAs": [
+            "https://github.com/Jarvis2018/envmaster",
+            "https://github.com/Jarvis2018/envmaster-releases"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://jarvis2018.github.io/envmaster/#website",
+          "name": "EnvMaster",
+          "url": "https://jarvis2018.github.io/envmaster/",
+          "inLanguage": ["zh-Hans", "en"],
+          "publisher": { "@id": "https://jarvis2018.github.io/envmaster/#organization" }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://jarvis2018.github.io/envmaster/#app",
+          "name": "EnvMaster",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "macOS",
+          "softwareVersion": "0.3.1",
+          "softwareRequirements": "macOS 12 或更高版本，Apple 芯片或 Intel",
+          "isAccessibleForFree": true,
+          "license": "https://opensource.org/licenses/MIT",
+          "inLanguage": ["zh-Hans", "en"],
+          "url": "https://jarvis2018.github.io/envmaster/",
+          "downloadUrl": "https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg",
+          "image": "https://jarvis2018.github.io/envmaster/assets/envmaster-app.png",
+          "screenshot": "https://jarvis2018.github.io/envmaster/assets/envmaster-app.png",
+          "description": "EnvMaster 是 Mac 上的图形化环境变量工具。在窗口里添加和编辑变量，全局配置自动载入新的 zsh，项目和环境分组管理。API 密钥在本机填写，不进入 AI 聊天记录。",
+          "featureList": [
+            "在图形界面添加、查找和编辑环境变量",
+            "全局变量自动加载到新的 zsh 终端",
+            "按项目和环境独立分组",
+            "按分组打开终端，或从项目脚本启动",
+            "AI Skill 引导配置，密钥在本机录入"
+          ],
+          "publisher": { "@id": "https://jarvis2018.github.io/envmaster/#organization" }
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://jarvis2018.github.io/envmaster/#webpage",
+          "url": "https://jarvis2018.github.io/envmaster/",
+          "name": "Mac 环境变量管理工具 EnvMaster：不用写命令",
+          "description": "EnvMaster 是 Mac 上的图形化环境变量工具。在窗口里添加和编辑变量，全局配置自动载入新的 zsh，项目和环境分组管理。API 密钥在本机填写，不进入 AI 聊天记录。支持 macOS 12 及以上。",
+          "inLanguage": "zh-Hans",
+          "isPartOf": { "@id": "https://jarvis2018.github.io/envmaster/#website" },
+          "about": { "@id": "https://jarvis2018.github.io/envmaster/#app" },
+          "primaryImageOfPage": "https://jarvis2018.github.io/envmaster/assets/envmaster-app.png",
+          "dateModified": "2026-12-10",
+          "speakable": {
+            "@type": "SpeakableSpecification",
+            "cssSelector": [".lead", ".faq-answer"]
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://jarvis2018.github.io/envmaster/#faq",
+          "url": "https://jarvis2018.github.io/envmaster/#faq",
+          "inLanguage": "zh-Hans",
+          "isPartOf": { "@id": "https://jarvis2018.github.io/envmaster/#webpage" },
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "EnvMaster 是什么？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "EnvMaster 是 macOS 上的环境变量管理应用。你可以在窗口里添加、查找和编辑变量，而不用手写 shell 命令。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "怎么在 Mac 上设置环境变量，又不用改 .zshrc？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "打开 EnvMaster，在「全局变量」里添加变量并启用「终端加载」。之后新开的 zsh 会读取这些值，EnvMaster 退出后仍然有效。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "全局变量和分组有什么区别？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "全局变量是当前 macOS 用户的共用配置。分组用来给不同项目或环境保存各自的值，同名变量以分组为准。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "选中分组以后，终端会加载哪些变量？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "在 EnvMaster 里选中分组，点「在终端打开」。新窗口会加载这组变量；和全局变量同名时，使用分组里的值。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "怎么避免把 API 密钥发给 AI？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "安装 EnvMaster 的 AI Skill 后，助手会确认变量名和分组，并打开本机录入窗口。密钥由你在 EnvMaster 里填写和保存，不会留在聊天记录中。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "EnvMaster 支持哪些 Mac？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "支持 macOS 12 或更高版本，安装包同时适用于 Apple 芯片和 Intel Mac。"
+              }
+            }
+          ]
+        }
+      ]
+    }
   </script>
-  <style>
-    :root {
-      --night: #10110e;
-      --lime: #dceeb1;
-      --ink: #1a1c16;
-      --muted: #595a51;
-      --paper: #f5f3ec;
-      --line: #e1dfd4;
-      --font: "Inter", -apple-system, "PingFang SC", system-ui, sans-serif;
-      --mono: "SF Mono", ui-monospace, "Menlo", monospace;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.6 var(--font); }
-    :is(h1, h2, h3, p, figure, ul) { margin: 0; }
-    a { color: inherit; }
-    button { font: inherit; }
-    button, a { -webkit-tap-highlight-color: transparent; }
-    :is(button, a, summary):focus-visible { outline: 2px solid #779447; outline-offset: 2px; }
-    [hidden], html[data-lang="zh"] .lang-en, html[data-lang="en"] .lang-zh { display: none !important; }
-    ::selection { color: var(--night); background: var(--lime); }
-    code { font-family: var(--mono); }
-    .wrap { width: min(1200px, calc(100% - 80px)); margin-inline: auto; }
-
-    .nav { position: sticky; z-index: 5; top: 0; color: #f7f7ef; background: rgb(16 17 14 / 96%); border-bottom: 1px solid #292c23; }
-    .nav-inner { display: flex; align-items: center; gap: 32px; min-height: 64px; }
-    .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; font-weight: 680; }
-    .brand img { width: 25px; height: 25px; }
-    .nav-links { display: flex; gap: 23px; color: #cecec2; font-size: 14px; }
-    .nav-links a { text-decoration: none; white-space: nowrap; }
-    .nav-links a:hover { color: white; }
-    .nav-end { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-    .lang-toggle { padding: 6px 10px; border: 0; color: inherit; background: transparent; border-radius: 7px; cursor: pointer; white-space: nowrap; }
-    .lang-toggle:hover { background: #282b23; }
-    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: var(--lime); color: var(--night); font-size: 14px; font-weight: 670; text-decoration: none; }
-    .button:hover { background: #eaf6cc; }
-    .nav .button { min-height: 34px; }
-
-    .hero { padding: 57px 0 49px; color: #f5f5ed; background: radial-gradient(ellipse at 76% 40%, #303626 0%, var(--night) 64%); }
-    .hero-grid { display: grid; grid-template-columns: minmax(285px, 0.75fr) minmax(0, 1.25fr); gap: clamp(28px, 4.5vw, 60px); align-items: center; }
-    .hero h1 { font-size: clamp(40px, 4.15vw, 60px); font-weight: 680; line-height: 1.12; letter-spacing: -0.048em; text-wrap: balance; }
-    .hero h1 strong { color: var(--lime); font-weight: inherit; }
-    .lead { max-width: 31em; margin-top: 20px; color: #dcddd0; font-size: 17px; line-height: 1.7; }
-    .hero .button { margin-top: 24px; }
-    .fine { margin-top: 10px; color: #b7b9aa; font-size: 12px; }
-
-    .preview { min-width: 0; }
-    .window { overflow: hidden; border: 1px solid #66695e; border-radius: 12px; color: #111; background: white; box-shadow: 0 24px 64px rgb(0 0 0 / 35%); font-size: 13px; }
-    .titlebar { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-bottom: 1px solid #e6e6e6; background: #f7f7f5; font-size: 12px; font-weight: 600; }
-    .traffic { position: absolute; left: 12px; display: flex; gap: 6px; }
-    .traffic i { width: 10px; height: 10px; border: 1px solid rgb(0 0 0 / 8%); border-radius: 50%; background: #ff5f57; }
-    .traffic i:nth-child(2) { background: #febc2e; }
-    .traffic i:nth-child(3) { background: #28c840; }
-    .window-body { display: grid; grid-template-columns: clamp(130px, 12vw, 166px) minmax(0, 1fr); min-height: 319px; }
-    .sidebar { display: grid; align-content: start; gap: 3px; padding: 14px 9px; border-right: 1px solid #e6e6e6; background: #f7f7f5; }
-    .scope { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 5px 8px; border: 1px solid transparent; border-radius: 7px; color: inherit; background: transparent; text-align: left; cursor: pointer; }
-    .scope:hover { background: #ededeb; }
-    .scope[aria-pressed="true"] { border-color: #e6e6e6; background: white; font-weight: 650; }
-    .scope svg { width: 15px; height: 15px; flex: none; color: #60605c; }
-    .scope-label { margin: 11px 8px 3px; color: #60605c; font-size: 11.5px; font-weight: 650; }
-
-    .window-content { min-width: 0; padding: 22px clamp(13px, 2vw, 27px) 23px; }
-    .window-content h2 { font-size: 23px; font-weight: 650; line-height: 1.25; letter-spacing: -0.5px; }
-    .window-description, .integration p { margin-top: 4px; color: #60605c; font-size: 12px; }
-    .integration { margin-top: 16px; padding: 10px 12px; border: 1px solid #e6e6e6; border-radius: 10px; background: #f7f7f5; }
-    .integration.group { border-color: #e6dbfa; background: #f4effc; }
-    .integration-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .integration h3, .variable-heading { font-size: 13px; font-weight: 650; }
-    .integration-state, .variable-count { color: #60605c; font-size: 11.5px; font-weight: 500; }
-    .status-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #1ea64a; }
-    .variable-heading { display: flex; align-items: baseline; gap: 6px; margin: 17px 0 7px; }
-    .var-list { display: grid; gap: 5px; padding: 0; list-style: none; }
-    .var-row { display: grid; grid-template-columns: minmax(115px, 0.92fr) minmax(0, 1.3fr); border: 1px solid #e6e6e6; border-radius: 7px; overflow: hidden; font: 11px/1.6 var(--mono); }
-    .var-key, .var-value { min-width: 0; padding: 8px; overflow-wrap: anywhere; }
-    .var-key { border-right: 1px solid #e6e6e6; background: #f7f7f5; font-weight: 650; }
-    .var-value { color: #474740; }
-    .var-value.masked { color: #69695f; letter-spacing: 1px; }
-    .caption { margin-top: 10px; color: #c8cabe; font-size: 12px; }
-
-    .section { padding-block: 50px; scroll-margin-top: 65px; }
-    .section + .section { border-top: 1px solid var(--line); }
-    .section h2 { font-size: clamp(26px, 3vw, 37px); font-weight: 670; line-height: 1.2; letter-spacing: -0.035em; }
-    .section-lead { max-width: 44em; margin-top: 11px; color: var(--muted); font-size: 16px; }
-    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 23px; }
-    .card { padding: 18px 19px; border: 1px solid var(--line); border-radius: 11px; background: #fdfcf7; }
-    .card h3 { font-size: 17px; }
-    .card p { margin-top: 6px; color: var(--muted); font-size: 14px; }
-    .split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: clamp(24px, 5vw, 72px); }
-    .example { padding: 17px 20px; border-radius: 11px; background: var(--night); color: #eeefe5; }
-    .example summary { color: var(--lime); font-size: 14px; font-weight: 620; cursor: pointer; }
-    .example p { margin-top: 9px; color: #d2d4c7; font-size: 13px; }
-    .example pre { margin: 10px 0 0; font: 12px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-    .skill { padding-block: 33px; }
-    .skill h2 { font-size: clamp(22px, 2.4vw, 29px); }
-    .skill .section-lead { font-size: 15px; }
-    .skill-install { margin-top: 10px; color: var(--muted); font-size: 13px; }
-    .skill-example { margin-top: 16px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 11px; background: #fdfcf7; }
-    .skill-example figcaption { margin-bottom: 7px; color: var(--muted); font-size: 13px; font-weight: 620; }
-    .skill-example blockquote { margin: 0; font-size: 15px; }
-    .skill-window { width: min(100%, 440px); justify-self: center; }
-    .skill-window img { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 8px 24px rgb(16 17 14 / 12%); }
-    .skill-window figcaption { margin-top: 10px; color: var(--muted); font-size: 13px; text-align: center; }
-    .download { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-    .download-actions { display: grid; justify-items: start; gap: 6px; }
-    .release-link { color: var(--muted); font-size: 13px; }
-
-    @media (max-width: 1000px) {
-      .hero-grid { grid-template-columns: 1fr; gap: 30px; }
-      .hero-copy { max-width: 610px; }
-      .hero h1 { text-wrap: wrap; }
-      .preview { width: min(730px, 100%); }
-      .window-body { grid-template-columns: clamp(130px, 23vw, 165px) minmax(0, 1fr); }
-    }
-    @media (max-width: 680px) {
-      .wrap { width: calc(100% - 32px); }
-      .nav-links a:not([href="#agent"]) { display: none; }
-      .nav-inner { gap: 8px; min-height: 56px; }
-      .nav .brand { gap: 6px; }
-      .nav .brand img { width: 20px; height: 20px; }
-      .nav-end { gap: 4px; }
-      .nav .lang-toggle { padding-inline: 4px; font-size: 14px; }
-      .nav .button { padding-inline: 10px; }
-      .hero { padding: 32px 0; }
-      .hero h1 { font-size: clamp(34px, 8vw, 48px); }
-      .lead { font-size: 16px; }
-      .section { padding-block: 35px; }
-      .cards, .split { grid-template-columns: 1fr; }
-      .download { align-items: flex-start; flex-direction: column; }
-    }
-    @media (max-width: 520px) {
-      .window-body { grid-template-columns: 1fr; }
-      .sidebar { display: flex; flex-wrap: wrap; align-items: center; padding: 7px; border-right: 0; border-bottom: 1px solid #e6e6e6; }
-      .scope-label { display: none; }
-      .scope { min-height: 31px; padding-inline: 5px; gap: 4px; font-size: 11px; }
-      .scope svg { width: 12px; height: 12px; }
-      .window-content { min-height: 273px; padding: 13px 10px 15px; }
-      .var-row { grid-template-columns: minmax(100px, 0.94fr) minmax(0, 1.34fr); }
-      .var-key, .var-value { padding-inline: 5px; }
-    }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  </style>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position: absolute">
@@ -177,16 +188,15 @@
   <header class="nav">
     <div class="wrap nav-inner">
       <a class="brand" href="#"><img src="favicon.svg" alt="" width="25" height="25">EnvMaster</a>
-      <nav class="nav-links" aria-label="EnvMaster">
-        <a href="#scopes"><span class="lang-zh">变量管理</span><span class="lang-en">Variables</span></a>
-        <a href="#launch"><span class="lang-zh">分组启动</span><span class="lang-en">Group launch</span></a>
+      <nav class="nav-links" aria-label="页面">
+        <a href="#scopes">变量管理</a>
+        <a href="#launch">分组启动</a>
         <a href="#agent">AI Skill</a>
+        <a href="#faq">常见问题</a>
       </nav>
       <div class="nav-end">
-        <button type="button" class="lang-toggle" id="lang-toggle">
-          <span class="lang-zh" lang="en">English</span><span class="lang-en" lang="zh-Hans">中文</span>
-        </button>
-        <a class="button" href="#download"><span class="lang-zh">下载</span><span class="lang-en">Download</span></a>
+        <a class="lang-toggle" id="lang-toggle" href="en/" hreflang="en" lang="en" data-lang="en">English</a>
+        <a class="button" href="#download">下载</a>
       </div>
     </div>
   </header>
@@ -195,16 +205,10 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <h1>
-            <span class="lang-zh">不用写命令，<br><strong>也能配环境变量</strong></span>
-            <span class="lang-en">Set environment variables <strong>without typing commands</strong></span>
-          </h1>
-          <p class="lead">
-            <span class="lang-zh">在 EnvMaster 的界面里添加、查找和编辑 Mac 上的环境变量。共用配置放全局，不同项目和环境各用一组，按组打开终端就会加载对应配置。</span>
-            <span class="lang-en">Add, find, and edit environment variables in a single window on your Mac. Keep shared settings global, and open a terminal with the group you’ve saved for each project or environment.</span>
-          </p>
-          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg"><span class="lang-zh">下载 macOS 安装包</span><span class="lang-en">Download for macOS</span></a>
-          <p class="fine"><span class="lang-zh">macOS 12+ · Apple 芯片和 Intel</span><span class="lang-en">macOS 12+ · Apple silicon and Intel</span></p>
+          <h1>不用写命令，<br><strong>也能配环境变量</strong></h1>
+          <p class="lead">EnvMaster 是 macOS 上的环境变量管理应用：在窗口里添加、查找和编辑变量。共用配置放全局，不同项目和环境各用一组，按组打开终端就会加载对应配置。</p>
+          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg">下载 macOS 安装包</a>
+          <p class="fine">macOS 12+ · Apple 芯片和 Intel</p>
         </div>
 
         <figure class="preview">
@@ -214,53 +218,51 @@
               <img src="favicon.svg" alt="" width="18" height="18">EnvMaster
             </div>
             <div class="window-body">
-              <div class="sidebar">
+              <div class="sidebar" role="group" aria-label="变量范围">
                 <button class="scope" type="button" data-scope="global" aria-pressed="true" aria-controls="preview-content">
                   <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#globe-icon"/></svg>
-                  <span class="lang-zh">全局变量</span><span class="lang-en">Global variables</span>
+                  <span>全局变量</span>
                 </button>
-                <div class="scope-label"><span class="lang-zh">分组</span><span class="lang-en">Groups</span></div>
+                <div class="scope-label">分组</div>
                 <button class="scope" type="button" data-scope="store-local" aria-pressed="false" aria-controls="preview-content">
                   <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
-                  <span class="lang-zh">商城 · 本地</span><span class="lang-en">Store · Local</span>
+                  <span>商城 · 本地</span>
                 </button>
                 <button class="scope" type="button" data-scope="store-staging" aria-pressed="false" aria-controls="preview-content">
                   <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
-                  <span class="lang-zh">商城 · 预发</span><span class="lang-en">Store · Staging</span>
+                  <span>商城 · 预发</span>
                 </button>
                 <button class="scope" type="button" data-scope="analytics-local" aria-pressed="false" aria-controls="preview-content">
                   <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
-                  <span class="lang-zh">数据看板 · 本地</span><span class="lang-en">Analytics · Local</span>
+                  <span>数据看板 · 本地</span>
                 </button>
                 <button class="scope" type="button" data-scope="analytics-test" aria-pressed="false" aria-controls="preview-content">
                   <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
-                  <span class="lang-zh">数据看板 · 测试</span><span class="lang-en">Analytics · Test</span>
+                  <span>数据看板 · 测试</span>
                 </button>
               </div>
 
               <div class="window-content" id="preview-content">
-                <h2 id="scope-title" aria-live="polite"><span class="lang-zh">全局变量</span><span class="lang-en">Global variables</span></h2>
+                <p class="scope-title" id="scope-title" aria-live="polite">全局变量</p>
                 <div id="global-details">
-                  <p class="window-description"><span class="lang-zh">管理当前 macOS 用户的共用变量。</span><span class="lang-en">Manage shared variables for your macOS user account.</span></p>
+                  <p class="window-description">管理当前 macOS 用户的共用变量。</p>
                   <div class="integration">
                     <div class="integration-title">
                       <span class="status-dot" aria-hidden="true"></span>
-                      <h3><span class="lang-zh">终端加载</span><span class="lang-en">Load in Terminal</span></h3>
-                      <span class="integration-state"><span class="lang-zh">已启用</span><span class="lang-en">Enabled</span></span>
+                      <p class="integration-heading">终端加载</p>
+                      <span class="integration-state">已启用</span>
                     </div>
-                    <p><span class="lang-zh">新开的 zsh 会读取保存的全局变量。</span><span class="lang-en">New zsh sessions load the saved global variables.</span></p>
+                    <p>新开的 zsh 会读取保存的全局变量。</p>
                   </div>
                 </div>
                 <div id="group-details" hidden>
-                  <p class="window-description"><span class="lang-zh">这个分组有自己的一套配置。</span><span class="lang-en">This group has its own set of values.</span></p>
+                  <p class="window-description">这个分组有自己的一套配置。</p>
                   <div class="integration group">
-                    <h3><span class="lang-zh">分组启动</span><span class="lang-en">Launch with group</span></h3>
-                    <p><span class="lang-zh">启动时加载本组的变量，同名变量以本组为准。</span><span class="lang-en">Load this group’s variables at launch. Group values take precedence.</span></p>
+                    <p class="integration-heading">分组启动</p>
+                    <p>启动时加载本组的变量，同名变量以本组为准。</p>
                   </div>
                 </div>
-                <h3 class="variable-heading">
-                  <span class="lang-zh">变量</span><span class="lang-en">Variables</span><span class="variable-count">3</span>
-                </h3>
+                <p class="variable-heading">变量<span class="variable-count">3</span></p>
                 <ul class="var-list" data-variables="global">
                   <li class="var-row"><code class="var-key">EDITOR</code><span class="var-value">code</span></li>
                   <li class="var-row"><code class="var-key">LANG</code><span class="var-value masked">••••••••</span></li>
@@ -289,47 +291,38 @@
               </div>
             </div>
           </div>
-          <figcaption class="caption">
-            <span class="lang-zh">首页预览 · 选择全局变量或任一分组，查看对应配置。</span>
-            <span class="lang-en">Home preview · Select Global variables or a group to see its settings.</span>
-          </figcaption>
+          <figcaption class="caption">首页预览 · 选择全局变量或任一分组，查看对应配置。</figcaption>
         </figure>
       </div>
     </section>
 
     <div class="wrap">
       <section class="section" id="scopes">
-        <h2><span class="lang-zh">共用配置放全局，项目配置分组管</span><span class="lang-en">Shared defaults and separate project settings</span></h2>
+        <h2>共用配置放全局，项目配置分组管</h2>
         <div class="cards">
           <article class="card">
-            <h3><span class="lang-zh">填表就能添加变量</span><span class="lang-en">Add variables with a simple form</span></h3>
-            <p><span class="lang-zh">工具提示你设置 API 密钥？点「添加变量」，填入工具要求的变量名和你拿到的密钥，再保存。以后要换值，按名称搜索就能编辑。</span><span class="lang-en">A tool asks for an API key? Click “Add variable,” enter the variable name it expects and the key you received, then save. Search by name whenever you need to update it.</span></p>
+            <h3>填表就能添加变量</h3>
+            <p>工具提示你设置 API 密钥？点「添加变量」，填入工具要求的变量名和你拿到的密钥，再保存。以后要换值，按名称搜索就能编辑。</p>
           </article>
           <article class="card">
-            <h3><span class="lang-zh">新开终端，常用变量自动加载</span><span class="lang-en">Reuse variables in new terminals</span></h3>
-            <p><span class="lang-zh">把常用变量保存在「全局变量」，点「启用终端加载」。之后每次新开 zsh 终端都会读取保存的值，省去重复输入。</span><span class="lang-en">Save settings under “Global variables” and click “Enable automatic loading.” New interactive zsh sessions will load the saved values automatically.</span></p>
+            <h3>新开终端，常用变量自动加载</h3>
+            <p>把常用变量保存在「全局变量」，点「启用终端加载」。之后每次新开 zsh 终端都会读取保存的值，省去重复输入。</p>
           </article>
           <article class="card">
-            <h3><span class="lang-zh">按项目和环境隔离配置</span><span class="lang-en">Keep project environments separate</span></h3>
-            <p><span class="lang-zh">同一个项目在开发和测试时要连不同的数据库？给两个环境各建一组，同名变量可以分别保存不同的值。启动时选对应分组，省去来回修改。</span><span class="lang-en">Use a different database for development and testing? Create a group for each environment and save a different value under the same variable name. Pick a group at launch and reuse its settings.</span></p>
+            <h3>按项目和环境隔离配置</h3>
+            <p>同一个项目在开发和测试时要连不同的数据库？给两个环境各建一组，同名变量可以分别保存不同的值。启动时选对应分组，省去来回修改。</p>
           </article>
         </div>
       </section>
 
       <section class="section split" id="launch">
         <div>
-          <h2><span class="lang-zh">选好分组，直接打开终端</span><span class="lang-en">Open a terminal with the group you choose</span></h2>
-          <p class="section-lead">
-            <span class="lang-zh">在 EnvMaster 选中分组，点「在终端打开」。新窗口会加载这组变量，你可以在里面照常启动项目。遇到同名的全局变量，以这组的值为准。</span>
-            <span class="lang-en">Select a group in EnvMaster and click “Open in Terminal.” The new window loads the group’s variables, so you can start your project as usual. Group values take precedence over matching global variables.</span>
-          </p>
+          <h2>选好分组，直接打开终端</h2>
+          <p class="section-lead">在 EnvMaster 选中分组，点「在终端打开」。新窗口会加载这组变量，你可以在里面照常启动项目。遇到同名的全局变量，以这组的值为准。</p>
         </div>
         <details class="example">
-          <summary><span class="lang-zh">在 IDE 或项目脚本中使用分组</span><span class="lang-en">Use a group in your IDE or a project script</span></summary>
-          <p>
-            <span class="lang-zh">点「复制脚本前缀」，把它加到原有启动命令前。下面以 Vite 为例，<code>GROUP_ID</code> 对应应用生成的分组 ID。</span>
-            <span class="lang-en">Click “Copy script prefix” and paste it before your usual startup command. This example uses Vite. Replace <code>GROUP_ID</code> with the group ID provided by the app.</span>
-          </p>
+          <summary>在 IDE 或项目脚本中使用分组</summary>
+          <p>点「复制脚本前缀」，把它加到原有启动命令前。下面以 Vite 为例，<code>GROUP_ID</code> 对应应用生成的分组 ID。</p>
           <pre><code>{
   "scripts": {
     "dev:envmaster": "'/Applications/EnvMaster.app/Contents/MacOS/envmaster' group-run 'GROUP_ID' -- vite"
@@ -340,72 +333,77 @@
 
       <section class="section split skill" id="agent">
         <div>
-          <h2><span class="lang-zh">AI 引导配置，密钥由你在本机填写</span><span class="lang-en">AI guides setup. You enter the key on your Mac.</span></h2>
-          <p class="section-lead">
-            <span class="lang-zh">EnvMaster Skill 会引导 AI 帮你确认变量名和分组，再打开本机录入窗口，由你填写并保存密钥。<strong>相比直接把密钥发给 AI，在 EnvMaster 里填写可以避免密钥留在聊天记录中，减少暴露风险。</strong></span>
-            <span class="lang-en">The EnvMaster skill guides your AI assistant to identify the variable, help you choose a group, and open the app’s input window. You enter and save the key on your Mac. <strong>Compared with sending the key to an AI assistant, entering it in EnvMaster reduces exposure by keeping it out of the chat history.</strong></span>
-          </p>
-          <p class="skill-install">
-            <span class="lang-zh">在「设置 → AI Skill」一键安装，支持 Codex 和 Claude Code。</span>
-            <span class="lang-en">Install the skill for Codex and Claude Code from Settings → AI Skill.</span>
-          </p>
+          <h2>AI 引导配置，密钥由你在本机填写</h2>
+          <p class="section-lead">EnvMaster Skill 会引导 AI 帮你确认变量名和分组，再打开本机录入窗口，由你填写并保存密钥。<strong>相比直接把密钥发给 AI，在 EnvMaster 里填写可以避免密钥留在聊天记录中，减少暴露风险。</strong></p>
+          <p class="skill-install">在「设置 → AI Skill」一键安装，支持 Codex 和 Claude Code。</p>
           <figure class="skill-example">
-            <figcaption><span class="lang-zh">可以这样告诉 AI</span><span class="lang-en">Try this prompt</span></figcaption>
+            <figcaption>可以这样告诉 AI</figcaption>
             <blockquote>
-              <p><span class="lang-zh">我想在本地试发邮件。用 EnvMaster 帮我配置环境变量，打开录入窗口，我来填 API 密钥。</span><span class="lang-en">I want to test sending email locally. Help me set up the environment variables with EnvMaster and open the input window so I can enter the API key.</span></p>
+              <p>我想在本地试发邮件。用 EnvMaster 帮我配置环境变量，打开录入窗口，我来填 API 密钥。</p>
             </blockquote>
           </figure>
         </div>
         <figure class="skill-window">
-          <img src="assets/ai-credential-window.png" width="440" height="345" loading="lazy" alt="EnvMaster — MAIL_API_KEY">
-          <figcaption><span class="lang-zh">AI 打开的 EnvMaster 密钥录入窗口</span><span class="lang-en">EnvMaster’s key entry window, opened by AI</span></figcaption>
+          <img src="assets/ai-credential-window.png" width="440" height="345" loading="lazy" alt="EnvMaster 密钥录入窗口，变量名为 MAIL_API_KEY">
+          <figcaption>AI 打开的 EnvMaster 密钥录入窗口</figcaption>
         </figure>
+      </section>
+
+      <section class="section" id="faq">
+        <h2>常见问题</h2>
+        <p class="section-lead">下载之前，这几件事最常被问到。</p>
+        <div class="faq">
+          <div class="faq-item">
+            <h3>EnvMaster 是什么？</h3>
+            <p class="faq-answer">EnvMaster 是 macOS 上的环境变量管理应用。你可以在窗口里添加、查找和编辑变量，而不用手写 shell 命令。</p>
+          </div>
+          <div class="faq-item">
+            <h3>怎么在 Mac 上设置环境变量，又不用改 .zshrc？</h3>
+            <p class="faq-answer">打开 EnvMaster，在「全局变量」里添加变量并启用「终端加载」。之后新开的 zsh 会读取这些值，EnvMaster 退出后仍然有效。</p>
+          </div>
+          <div class="faq-item">
+            <h3>全局变量和分组有什么区别？</h3>
+            <p class="faq-answer">全局变量是当前 macOS 用户的共用配置。分组用来给不同项目或环境保存各自的值，同名变量以分组为准。</p>
+          </div>
+          <div class="faq-item">
+            <h3>选中分组以后，终端会加载哪些变量？</h3>
+            <p class="faq-answer">在 EnvMaster 里选中分组，点「在终端打开」。新窗口会加载这组变量；和全局变量同名时，使用分组里的值。</p>
+          </div>
+          <div class="faq-item">
+            <h3>怎么避免把 API 密钥发给 AI？</h3>
+            <p class="faq-answer">安装 EnvMaster 的 AI Skill 后，助手会确认变量名和分组，并打开本机录入窗口。密钥由你在 EnvMaster 里填写和保存，不会留在聊天记录中。</p>
+          </div>
+          <div class="faq-item">
+            <h3>EnvMaster 支持哪些 Mac？</h3>
+            <p class="faq-answer">支持 macOS 12 或更高版本，安装包同时适用于 Apple 芯片和 Intel Mac。</p>
+          </div>
+        </div>
       </section>
 
       <section class="section download" id="download">
         <div>
-          <h2><span class="lang-zh">下载 EnvMaster</span><span class="lang-en">Download EnvMaster</span></h2>
-          <p class="section-lead"><span class="lang-zh">0.3.1 · macOS 12 或更高版本 · Apple 芯片和 Intel</span><span class="lang-en">0.3.1 · macOS 12 or later · Apple silicon and Intel</span></p>
+          <h2>下载 EnvMaster</h2>
+          <p class="section-lead">0.3.1 · macOS 12 或更高版本 · Apple 芯片和 Intel</p>
         </div>
         <div class="download-actions">
-          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg"><span class="lang-zh">下载通用安装包</span><span class="lang-en">Download universal installer</span></a>
-          <a class="release-link" href="https://github.com/Jarvis2018/envmaster-releases/releases"><span class="lang-zh">查看版本记录</span><span class="lang-en">Release history</span></a>
+          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg">下载通用安装包</a>
+          <a class="release-link" href="https://github.com/Jarvis2018/envmaster-releases/releases">查看版本记录</a>
         </div>
       </section>
     </div>
   </main>
 
-  <script>
-    const root = document.documentElement;
-    const titles = { zh: "EnvMaster · Mac 环境变量管理", en: "EnvMaster · Environment variables for macOS" };
-    document.title = titles[root.dataset.lang];
-
-    document.getElementById("lang-toggle").addEventListener("click", () => {
-      const lang = root.dataset.lang === "zh" ? "en" : "zh";
-      root.dataset.lang = lang;
-      root.lang = lang === "zh" ? "zh-Hans" : "en";
-      document.title = titles[lang];
-      try { localStorage.setItem("envmaster.siteLang", lang); } catch {}
-    });
-
-    const scopeButtons = document.querySelectorAll("[data-scope]");
-    const variableLists = document.querySelectorAll("[data-variables]");
-    const scopeTitle = document.getElementById("scope-title");
-    const variableCount = document.querySelector(".variable-count");
-    for (const button of scopeButtons) {
-      button.addEventListener("click", () => {
-        if (button.getAttribute("aria-pressed") === "true") return;
-        const scope = button.dataset.scope;
-        for (const item of scopeButtons) item.setAttribute("aria-pressed", String(item === button));
-        scopeTitle.replaceChildren(...Array.from(button.querySelectorAll("span"), (label) => label.cloneNode(true)));
-        document.getElementById("global-details").hidden = scope !== "global";
-        document.getElementById("group-details").hidden = scope === "global";
-        for (const list of variableLists) {
-          list.hidden = list.dataset.variables !== scope;
-          if (!list.hidden) variableCount.textContent = list.children.length;
-        }
-      });
-    }
-  </script>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <nav class="footer-links" aria-label="网站">
+        <a href="en/" hreflang="en" lang="en">English</a>
+        <a href="#faq">常见问题</a>
+        <a href="https://github.com/Jarvis2018/envmaster-releases/releases">版本记录</a>
+        <a href="https://github.com/Jarvis2018/envmaster">源代码</a>
+      </nav>
+      <p>EnvMaster · macOS 环境变量管理</p>
+    </div>
+  </footer>
+  <script src="site.js"></script>
 </body>
 </html>

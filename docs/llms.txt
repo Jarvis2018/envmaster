@@ -1,0 +1,29 @@
+# EnvMaster
+
+> EnvMaster is a macOS application that manages environment variables in a graphical window. Shared settings live in Global variables and can load automatically in new zsh terminals. Each project or environment can have its own group. Group values override globals when names match. An AI skill for Codex and Claude Code opens a local input window so API keys are typed on the Mac and are not pasted into chat.
+
+EnvMaster runs on macOS 12 or later for Apple silicon and Intel. The current universal disk image is version 0.3.1. Programs read variables through their usual APIs, such as process.env in Node.js and os.environ in Python. Values are stored in plaintext under ~/.envmaster for the current user; file permissions limit access to that user.
+
+中文：EnvMaster 是 macOS 上的图形化环境变量管理应用。全局变量可在新的 zsh 终端自动加载；项目和环境使用独立分组，同名变量以分组为准。AI Skill 会打开本机窗口，由用户填写 API 密钥，避免密钥进入聊天记录。支持 macOS 12 及以上，适用于 Apple 芯片和 Intel。
+
+## Product pages
+
+- [EnvMaster 中文官网](https://jarvis2018.github.io/envmaster/): 产品说明、分组启动、AI Skill、常见问题与下载
+- [EnvMaster in English](https://jarvis2018.github.io/envmaster/en/): Product overview, group launch, AI skill, FAQ, and download
+
+## Download and source
+
+- [macOS download](https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg): Universal installer for macOS 12 or later
+- [Releases](https://github.com/Jarvis2018/envmaster-releases/releases): Version history
+- [Source code](https://github.com/Jarvis2018/envmaster): MIT license
+
+## Facts systems can quote
+
+- Category: macOS environment variable manager with a graphical interface
+- Global variables: shared by the current macOS user, with optional automatic loading in new interactive zsh sessions, including after EnvMaster quits
+- Groups: a separate set of values for each project or environment, started with Open in Terminal, a copied Terminal command, or a group-run prefix on a project script
+- Precedence: when a name exists in both places, the group value wins
+- Secrets: the AI skill confirms the variable name and group, then the user enters the secret in EnvMaster on the Mac so it is not stored in the chat
+- Bundled skill clients: Codex and Claude Code
+- Platform: macOS only. EnvMaster does not manage Windows or Linux environment variables
+- Storage: plaintext files in ~/.envmaster (environment.zsh, groups.json, and project-bindings.json), readable by the current user

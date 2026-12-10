@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (() => {
+      const bot = /bot|crawl|spider|slurp|facebookexternalhit|embedly|bytespider|petalbot|ccbot|chatgpt|claude|anthropic|perplexity|meta-external|cohere|gemini|inspectiontool|semrush|ahrefs|mj12|dotbot|qwant|sogou|yandex|baidu|duckduck/i;
+      if (bot.test(navigator.userAgent || "")) return;
+      try {
+        if (sessionStorage.getItem("envmaster.langLocked") === "1") return;
+        const page = document.documentElement.lang.toLowerCase().startsWith("zh") ? "zh" : "en";
+        const saved = localStorage.getItem("envmaster.siteLang");
+        const primary = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+        const lang = saved === "zh" || saved === "en" ? saved : primary.toLowerCase().startsWith("zh") ? "zh" : "en";
+        sessionStorage.setItem("envmaster.langLocked", "1");
+        if (lang === page) return;
+        const bare = location.pathname.replace(/index\.html$/, "");
+        const root = bare.replace(/en\/?$/, "");
+        const base = root.endsWith("/") ? root : root + "/";
+        location.replace((lang === "en" ? base + "en/" : base) + location.search + location.hash);
+      } catch {}
+    })();
+  </script>
+  <title>EnvMaster for Mac: Environment Variables Without Commands</title>
+  <meta name="description" content="EnvMaster is a Mac app for environment variables. Add them in a window, load shared values in new zsh terminals, and keep each project in its own group.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#10110e">
+  <meta name="application-name" content="EnvMaster">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://jarvis2018.github.io/envmaster/en/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jarvis2018.github.io/envmaster/">
+  <link rel="alternate" hreflang="en" href="https://jarvis2018.github.io/envmaster/en/">
+  <link rel="alternate" hreflang="x-default" href="https://jarvis2018.github.io/envmaster/en/">
+  <link rel="alternate" type="text/plain" href="https://jarvis2018.github.io/envmaster/llms.txt" title="Plain-text summary for AI systems">
+  <link rel="stylesheet" href="../site.css">
+  <meta property="og:site_name" content="EnvMaster">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="EnvMaster for Mac: Environment Variables Without Commands">
+  <meta property="og:description" content="Manage Mac environment variables in a window. Shared values load in new zsh terminals, and each project keeps its own group. API keys stay on your Mac.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://jarvis2018.github.io/envmaster/en/">
+  <meta property="og:image" content="https://jarvis2018.github.io/envmaster/assets/envmaster-app.png">
+  <meta property="og:image:alt" content="EnvMaster showing a project group and its environment variables">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="900">
+  <meta property="og:image:height" content="580">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="EnvMaster for Mac: Environment Variables Without Commands">
+  <meta name="twitter:description" content="Manage Mac environment variables in a window. Shared values load in new zsh terminals, and each project keeps its own group.">
+  <meta name="twitter:image" content="https://jarvis2018.github.io/envmaster/assets/envmaster-app.png">
+  <meta name="twitter:image:alt" content="EnvMaster showing a project group and its environment variables">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://jarvis2018.github.io/envmaster/#organization",
+          "name": "EnvMaster",
+          "url": "https://jarvis2018.github.io/envmaster/",
+          "sameAs": [
+            "https://github.com/Jarvis2018/envmaster",
+            "https://github.com/Jarvis2018/envmaster-releases"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://jarvis2018.github.io/envmaster/#website",
+          "name": "EnvMaster",
+          "url": "https://jarvis2018.github.io/envmaster/",
+          "inLanguage": ["zh-Hans", "en"],
+          "publisher": { "@id": "https://jarvis2018.github.io/envmaster/#organization" }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://jarvis2018.github.io/envmaster/#app",
+          "name": "EnvMaster",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "macOS",
+          "softwareVersion": "0.3.1",
+          "softwareRequirements": "macOS 12 or later, Apple silicon or Intel",
+          "isAccessibleForFree": true,
+          "license": "https://opensource.org/licenses/MIT",
+          "inLanguage": ["zh-Hans", "en"],
+          "url": "https://jarvis2018.github.io/envmaster/en/",
+          "downloadUrl": "https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg",
+          "image": "https://jarvis2018.github.io/envmaster/assets/envmaster-app.png",
+          "screenshot": "https://jarvis2018.github.io/envmaster/assets/envmaster-app.png",
+          "description": "EnvMaster is a Mac app for environment variables. Add and edit them in a window, load shared values in new zsh terminals, and keep each project in its own group.",
+          "featureList": [
+            "Add, find, and edit environment variables in a window",
+            "Load global variables automatically in new zsh terminals",
+            "Separate groups for each project and environment",
+            "Open a terminal with a group, or start it from a project script",
+            "AI skill guides setup while secrets are entered on the Mac"
+          ],
+          "publisher": { "@id": "https://jarvis2018.github.io/envmaster/#organization" }
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://jarvis2018.github.io/envmaster/en/#webpage",
+          "url": "https://jarvis2018.github.io/envmaster/en/",
+          "name": "EnvMaster for Mac: Environment Variables Without Commands",
+          "description": "EnvMaster is a Mac app for environment variables. Add them in a window, load shared values in new zsh terminals, and keep each project in its own group.",
+          "inLanguage": "en",
+          "isPartOf": { "@id": "https://jarvis2018.github.io/envmaster/#website" },
+          "about": { "@id": "https://jarvis2018.github.io/envmaster/#app" },
+          "primaryImageOfPage": "https://jarvis2018.github.io/envmaster/assets/envmaster-app.png",
+          "dateModified": "2026-12-10",
+          "speakable": {
+            "@type": "SpeakableSpecification",
+            "cssSelector": [".lead", ".faq-answer"]
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://jarvis2018.github.io/envmaster/en/#faq",
+          "url": "https://jarvis2018.github.io/envmaster/en/#faq",
+          "inLanguage": "en",
+          "isPartOf": { "@id": "https://jarvis2018.github.io/envmaster/en/#webpage" },
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What is EnvMaster?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "EnvMaster is a macOS app for managing environment variables. You add, find, and edit them in a window instead of typing shell commands."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I set environment variables on a Mac without editing .zshrc?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Open EnvMaster, add variables under Global variables, and turn on Load in Terminal. New zsh sessions then read those values, including after you quit EnvMaster."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is the difference between global variables and groups?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Global variables are shared settings for your macOS user. Groups store a separate set of values for each project or environment. When a name matches, the group value wins."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I open a terminal that already has a group's variables?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Select the group in EnvMaster and click Open in Terminal. The new window loads that group, and its values override matching global variables."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I keep an API key out of an AI chat?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Install the EnvMaster AI skill. Your assistant confirms the variable name and group, then opens a window on your Mac. You type and save the key there, so it is not stored in the chat history."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which Macs does EnvMaster support?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "EnvMaster supports macOS 12 or later. The installer runs on both Apple silicon and Intel Macs."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position: absolute">
+    <symbol id="globe-icon" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20z"/>
+    </symbol>
+    <symbol id="folder-icon" viewBox="0 0 24 24">
+      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+    </symbol>
+  </svg>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#"><img src="../favicon.svg" alt="" width="25" height="25">EnvMaster</a>
+      <nav class="nav-links" aria-label="On this page">
+        <a href="#scopes">Variables</a>
+        <a href="#launch">Group launch</a>
+        <a href="#agent">AI Skill</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-end">
+        <a class="lang-toggle" id="lang-toggle" href="../" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh">中文</a>
+        <a class="button" href="#download">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1>Set environment variables <strong>without typing commands</strong></h1>
+          <p class="lead">EnvMaster is a macOS app for environment variables: add, find, and edit them in one window. Keep shared settings global, and open a terminal with the group you’ve saved for each project or environment.</p>
+          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg">Download for macOS</a>
+          <p class="fine">macOS 12+ · Apple silicon and Intel</p>
+        </div>
+
+        <figure class="preview">
+          <div class="window">
+            <div class="titlebar">
+              <span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>
+              <img src="../favicon.svg" alt="" width="18" height="18">EnvMaster
+            </div>
+            <div class="window-body">
+              <div class="sidebar" role="group" aria-label="Variable scope">
+                <button class="scope" type="button" data-scope="global" aria-pressed="true" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#globe-icon"/></svg>
+                  <span>Global variables</span>
+                </button>
+                <div class="scope-label">Groups</div>
+                <button class="scope" type="button" data-scope="store-local" aria-pressed="false" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
+                  <span>Store · Local</span>
+                </button>
+                <button class="scope" type="button" data-scope="store-staging" aria-pressed="false" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
+                  <span>Store · Staging</span>
+                </button>
+                <button class="scope" type="button" data-scope="analytics-local" aria-pressed="false" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
+                  <span>Analytics · Local</span>
+                </button>
+                <button class="scope" type="button" data-scope="analytics-test" aria-pressed="false" aria-controls="preview-content">
+                  <svg fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#folder-icon"/></svg>
+                  <span>Analytics · Test</span>
+                </button>
+              </div>
+
+              <div class="window-content" id="preview-content">
+                <p class="scope-title" id="scope-title" aria-live="polite">Global variables</p>
+                <div id="global-details">
+                  <p class="window-description">Manage shared variables for your macOS user account.</p>
+                  <div class="integration">
+                    <div class="integration-title">
+                      <span class="status-dot" aria-hidden="true"></span>
+                      <p class="integration-heading">Load in Terminal</p>
+                      <span class="integration-state">Enabled</span>
+                    </div>
+                    <p>New zsh sessions load the saved global variables.</p>
+                  </div>
+                </div>
+                <div id="group-details" hidden>
+                  <p class="window-description">This group has its own set of values.</p>
+                  <div class="integration group">
+                    <p class="integration-heading">Launch with group</p>
+                    <p>Load this group’s variables at launch. Group values take precedence.</p>
+                  </div>
+                </div>
+                <p class="variable-heading">Variables<span class="variable-count">3</span></p>
+                <ul class="var-list" data-variables="global">
+                  <li class="var-row"><code class="var-key">EDITOR</code><span class="var-value">code</span></li>
+                  <li class="var-row"><code class="var-key">LANG</code><span class="var-value masked">••••••••</span></li>
+                  <li class="var-row"><code class="var-key">NPM_CONFIG_FUND</code><span class="var-value masked">••••••••</span></li>
+                </ul>
+                <ul class="var-list" data-variables="store-local" hidden>
+                  <li class="var-row"><code class="var-key">API_BASE_URL</code><span class="var-value">http://localhost:3000</span></li>
+                  <li class="var-row"><code class="var-key">PAYMENT_MODE</code><span class="var-value">mock</span></li>
+                  <li class="var-row"><code class="var-key">CHECKOUT_DEBUG</code><span class="var-value">true</span></li>
+                </ul>
+                <ul class="var-list" data-variables="store-staging" hidden>
+                  <li class="var-row"><code class="var-key">API_BASE_URL</code><span class="var-value">https://store.staging.example.com</span></li>
+                  <li class="var-row"><code class="var-key">PAYMENT_MODE</code><span class="var-value">sandbox</span></li>
+                  <li class="var-row"><code class="var-key">CHECKOUT_DEBUG</code><span class="var-value">false</span></li>
+                </ul>
+                <ul class="var-list" data-variables="analytics-local" hidden>
+                  <li class="var-row"><code class="var-key">API_BASE_URL</code><span class="var-value">http://localhost:4100</span></li>
+                  <li class="var-row"><code class="var-key">REPORT_DATASET</code><span class="var-value">sample</span></li>
+                  <li class="var-row"><code class="var-key">CACHE_TTL</code><span class="var-value">0</span></li>
+                </ul>
+                <ul class="var-list" data-variables="analytics-test" hidden>
+                  <li class="var-row"><code class="var-key">API_BASE_URL</code><span class="var-value">https://analytics.test.example.com</span></li>
+                  <li class="var-row"><code class="var-key">REPORT_DATASET</code><span class="var-value">qa_fixtures</span></li>
+                  <li class="var-row"><code class="var-key">CACHE_TTL</code><span class="var-value">60</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <figcaption class="caption">Home preview · Select Global variables or a group to see its settings.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <section class="section" id="scopes">
+        <h2>Shared defaults and separate project settings</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>Add variables with a simple form</h3>
+            <p>A tool asks for an API key? Click “Add variable,” enter the variable name it expects and the key you received, then save. Search by name whenever you need to update it.</p>
+          </article>
+          <article class="card">
+            <h3>Reuse variables in new terminals</h3>
+            <p>Save settings under “Global variables” and click “Enable automatic loading.” New interactive zsh sessions will load the saved values automatically.</p>
+          </article>
+          <article class="card">
+            <h3>Keep project environments separate</h3>
+            <p>Use a different database for development and testing? Create a group for each environment and save a different value under the same variable name. Pick a group at launch and reuse its settings.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section split" id="launch">
+        <div>
+          <h2>Open a terminal with the group you choose</h2>
+          <p class="section-lead">Select a group in EnvMaster and click “Open in Terminal.” The new window loads the group’s variables, so you can start your project as usual. Group values take precedence over matching global variables.</p>
+        </div>
+        <details class="example">
+          <summary>Use a group in your IDE or a project script</summary>
+          <p>Click “Copy script prefix” and paste it before your usual startup command. This example uses Vite. Replace <code>GROUP_ID</code> with the group ID provided by the app.</p>
+          <pre><code>{
+  "scripts": {
+    "dev:envmaster": "'/Applications/EnvMaster.app/Contents/MacOS/envmaster' group-run 'GROUP_ID' -- vite"
+  }
+}</code></pre>
+        </details>
+      </section>
+
+      <section class="section split skill" id="agent">
+        <div>
+          <h2>AI guides setup. You enter the key on your Mac.</h2>
+          <p class="section-lead">The EnvMaster skill guides your AI assistant to identify the variable, help you choose a group, and open the app’s input window. You enter and save the key on your Mac. <strong>Compared with sending the key to an AI assistant, entering it in EnvMaster reduces exposure by keeping it out of the chat history.</strong></p>
+          <p class="skill-install">Install the skill for Codex and Claude Code from Settings → AI Skill.</p>
+          <figure class="skill-example">
+            <figcaption>Try this prompt</figcaption>
+            <blockquote>
+              <p>I want to test sending email locally. Help me set up the environment variables with EnvMaster and open the input window so I can enter the API key.</p>
+            </blockquote>
+          </figure>
+        </div>
+        <figure class="skill-window">
+          <img src="../assets/ai-credential-window.png" width="440" height="345" loading="lazy" alt="EnvMaster key entry window for the variable MAIL_API_KEY">
+          <figcaption>EnvMaster’s key entry window, opened by AI</figcaption>
+        </figure>
+      </section>
+
+      <section class="section" id="faq">
+        <h2>Questions people ask</h2>
+        <p class="section-lead">Short answers to the questions people ask before downloading.</p>
+        <div class="faq">
+          <div class="faq-item">
+            <h3>What is EnvMaster?</h3>
+            <p class="faq-answer">EnvMaster is a macOS app for managing environment variables. You add, find, and edit them in a window instead of typing shell commands.</p>
+          </div>
+          <div class="faq-item">
+            <h3>How do I set environment variables on a Mac without editing .zshrc?</h3>
+            <p class="faq-answer">Open EnvMaster, add variables under Global variables, and turn on Load in Terminal. New zsh sessions then read those values, including after you quit EnvMaster.</p>
+          </div>
+          <div class="faq-item">
+            <h3>What is the difference between global variables and groups?</h3>
+            <p class="faq-answer">Global variables are shared settings for your macOS user. Groups store a separate set of values for each project or environment. When a name matches, the group value wins.</p>
+          </div>
+          <div class="faq-item">
+            <h3>How do I open a terminal that already has a group's variables?</h3>
+            <p class="faq-answer">Select the group in EnvMaster and click Open in Terminal. The new window loads that group, and its values override matching global variables.</p>
+          </div>
+          <div class="faq-item">
+            <h3>How do I keep an API key out of an AI chat?</h3>
+            <p class="faq-answer">Install the EnvMaster AI skill. Your assistant confirms the variable name and group, then opens a window on your Mac. You type and save the key there, so it is not stored in the chat history.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Which Macs does EnvMaster support?</h3>
+            <p class="faq-answer">EnvMaster supports macOS 12 or later. The installer runs on both Apple silicon and Intel Macs.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section download" id="download">
+        <div>
+          <h2>Download EnvMaster</h2>
+          <p class="section-lead">0.3.1 · macOS 12 or later · Apple silicon and Intel</p>
+        </div>
+        <div class="download-actions">
+          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/download/v0.3.1/EnvMaster_0.3.1_universal.dmg">Download universal installer</a>
+          <a class="release-link" href="https://github.com/Jarvis2018/envmaster-releases/releases">Release history</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <nav class="footer-links" aria-label="Site">
+        <a href="../" hreflang="zh-Hans" lang="zh-Hans">中文</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/Jarvis2018/envmaster-releases/releases">Releases</a>
+        <a href="https://github.com/Jarvis2018/envmaster">Source</a>
+      </nav>
+      <p>EnvMaster · environment variables for macOS</p>
+    </div>
+  </footer>
+  <script src="../site.js"></script>
+</body>
+</html>
