@@ -10,7 +10,7 @@
 ![Windows 10 和 11 x64](https://img.shields.io/badge/Windows-10%2F11%20x64-315a30)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-315a30)](LICENSE)
 
-**[官网](https://jarvis2018.github.io/envmaster/)** · **[macOS 下载](https://github.com/Jarvis2018/envmaster-releases/releases/latest)** · **[Windows](#windows-10-和-11x64)** · **[AI 配置](#ai-配置)** · **[开发](#开发)**
+**[官网](https://jarvis2018.github.io/envmaster/)** · **[下载](https://github.com/Jarvis2018/envmaster-releases/releases/latest)** · **[快速开始](#快速开始)** · **[AI 配置](#ai-配置)** · **[开发](#开发)**
 
 [English](README.md) · 简体中文
 
@@ -24,7 +24,7 @@
 
 ### Windows 10 和 11（x64）
 
-1. 在 [Windows 安装包工作流](https://github.com/Jarvis2018/envmaster/actions/workflows/windows.yml)的 **EnvMaster-Windows-x64** 构建产物中获取 `EnvMaster_*_x64-setup.exe`，也可以参考下方说明自行构建。安装包内置 WebView2，可断网安装到当前用户。
+1. 从[下载页](https://github.com/Jarvis2018/envmaster-releases/releases/latest)获取并运行 `EnvMaster-windows-x64.exe`。安装包内置 WebView2，可断网安装到当前用户。
 2. 「全局变量」显示当前 Windows 用户的环境变量。保存后会写入 `HKEY_CURRENT_USER\Environment`，从开始菜单重新打开终端和应用即可加载。
 3. 选择分组并点击「打开 PowerShell」，即可启动带有这组变量的会话。「复制 PowerShell 命令」可在已有 PowerShell 中使用。「复制脚本前缀」适用于 Windows 上 npm 默认使用的 `cmd.exe`。
 

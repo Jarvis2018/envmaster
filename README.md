@@ -10,7 +10,7 @@
 ![Windows 10 and 11 x64](https://img.shields.io/badge/Windows-10%2F11%20x64-315a30)
 [![MIT License](https://img.shields.io/badge/license-MIT-315a30)](LICENSE)
 
-**[Website](https://jarvis2018.github.io/envmaster/)** · **[macOS download](https://github.com/Jarvis2018/envmaster-releases/releases/latest)** · **[Windows](#windows-10-and-11-x64)** · **[AI setup](#ai-setup)** · **[Development](#development)**
+**[Website](https://jarvis2018.github.io/envmaster/en/)** · **[Download](https://github.com/Jarvis2018/envmaster-releases/releases/latest)** · **[Quick start](#quick-start)** · **[AI setup](#ai-setup)** · **[Development](#development)**
 
 English · [简体中文](README.zh-CN.md)
 
@@ -24,7 +24,7 @@ English · [简体中文](README.zh-CN.md)
 
 ### Windows 10 and 11 (x64)
 
-1. Run `EnvMaster_*_x64-setup.exe` from the **EnvMaster-Windows-x64** artifact in the [Windows installer workflow](https://github.com/Jarvis2018/envmaster/actions/workflows/windows.yml), or build it using the instructions below. The installer embeds WebView2 for offline setup and installs for the current user.
+1. Run `EnvMaster-windows-x64.exe` from the [download page](https://github.com/Jarvis2018/envmaster-releases/releases/latest). The installer includes WebView2 for offline setup and installs for the current user.
 2. **Global variables** shows your Windows user environment variables. Saving writes to `HKEY_CURRENT_USER\Environment`. Reopen terminals and apps from the Start menu to pick up changes.
 3. Select a group and choose **Open PowerShell** to start a session with its variables. **Copy PowerShell command** works in an existing PowerShell session. **Copy script prefix** targets npm's default Windows script shell, `cmd.exe`.
 

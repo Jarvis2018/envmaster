@@ -104,9 +104,10 @@ code { font-family: var(--mono); }
 .faq-item { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .faq-item h3 { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; }
 .faq-answer { max-width: 48em; margin-top: 6px; color: var(--muted); }
-.download { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.download-actions { display: grid; justify-items: start; gap: 6px; }
-.release-link { color: var(--muted); font-size: 13px; }
+.download-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.download-cards .card { display: flex; flex-direction: column; align-items: flex-start; }
+.download-cards .card p { flex: 1; margin-bottom: 16px; }
+.release-link { display: inline-block; margin-top: 12px; color: var(--muted); font-size: 13px; }
 .site-footer { padding: 22px 0 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
@@ -134,7 +135,6 @@ code { font-family: var(--mono); }
   .lead { font-size: 16px; }
   .section { padding-block: 35px; }
   .cards, .split { grid-template-columns: 1fr; }
-  .download { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 520px) {
   .window-body { grid-template-columns: 1fr; }

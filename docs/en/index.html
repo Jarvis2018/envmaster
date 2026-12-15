@@ -22,8 +22,8 @@
       } catch {}
     })();
   </script>
-  <title>EnvMaster for Mac: Environment Variables Without Commands</title>
-  <meta name="description" content="EnvMaster is a Mac app for environment variables. Add them in a window, load shared values in new zsh terminals, and keep each project in its own group.">
+  <title>EnvMaster: Environment Variables for Windows and macOS</title>
+  <meta name="description" content="Manage Windows and macOS environment variables in a graphical app. Keep project settings in groups and enter API keys locally.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#10110e">
   <meta name="application-name" content="EnvMaster">
@@ -37,8 +37,8 @@
   <meta property="og:site_name" content="EnvMaster">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
-  <meta property="og:title" content="EnvMaster for Mac: Environment Variables Without Commands">
-  <meta property="og:description" content="Manage Mac environment variables in a window. Shared values load in new zsh terminals, and each project keeps its own group. API keys stay on your Mac.">
+  <meta property="og:title" content="EnvMaster: Environment Variables for Windows and macOS">
+  <meta property="og:description" content="Manage Windows and macOS environment variables in a graphical app. Keep project settings in groups and enter API keys locally.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jarvis2018.github.io/envmaster/en/">
   <meta property="og:image" content="https://jarvis2018.github.io/envmaster/assets/envmaster-app.png">
@@ -47,8 +47,8 @@
   <meta property="og:image:width" content="900">
   <meta property="og:image:height" content="580">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="EnvMaster for Mac: Environment Variables Without Commands">
-  <meta name="twitter:description" content="Manage Mac environment variables in a window. Shared values load in new zsh terminals, and each project keeps its own group.">
+  <meta name="twitter:title" content="EnvMaster: Environment Variables for Windows and macOS">
+  <meta name="twitter:description" content="Manage Windows and macOS environment variables in a graphical app. Keep project settings in groups.">
   <meta name="twitter:image" content="https://jarvis2018.github.io/envmaster/assets/envmaster-app.png">
   <meta name="twitter:image:alt" content="EnvMaster showing a project group and its environment variables">
   <script type="application/ld+json">
@@ -78,8 +78,8 @@
           "@id": "https://jarvis2018.github.io/envmaster/#app",
           "name": "EnvMaster",
           "applicationCategory": "DeveloperApplication",
-          "operatingSystem": "macOS",
-          "softwareRequirements": "macOS 12 or later, Apple silicon or Intel",
+          "operatingSystem": ["Windows 10", "Windows 11", "macOS"],
+          "softwareRequirements": "Windows 10/11 x64 or macOS 12 and later on Apple silicon or Intel",
           "isAccessibleForFree": true,
           "license": "https://opensource.org/licenses/MIT",
           "inLanguage": ["zh-Hans", "en"],
@@ -87,13 +87,13 @@
           "downloadUrl": "https://github.com/Jarvis2018/envmaster-releases/releases/latest",
           "image": "https://jarvis2018.github.io/envmaster/assets/envmaster-app.png",
           "screenshot": "https://jarvis2018.github.io/envmaster/assets/envmaster-app.png",
-          "description": "EnvMaster is a Mac app for environment variables. Add and edit them in a window, load shared values in new zsh terminals, and keep each project in its own group.",
+          "description": "Manage Windows and macOS environment variables in a graphical app. Keep project settings in groups and enter API keys locally.",
           "featureList": [
             "Add, find, and edit environment variables in a window",
-            "Load global variables automatically in new zsh terminals",
+            "Manage Windows user variables or automatically load globals into new zsh terminals on macOS",
             "Separate groups for each project and environment",
             "Open a terminal with a group, or start it from a project script",
-            "AI skill guides setup while secrets are entered on the Mac"
+            "AI skill guides setup while secrets are entered locally"
           ],
           "publisher": { "@id": "https://jarvis2018.github.io/envmaster/#organization" }
         },
@@ -101,13 +101,13 @@
           "@type": "WebPage",
           "@id": "https://jarvis2018.github.io/envmaster/en/#webpage",
           "url": "https://jarvis2018.github.io/envmaster/en/",
-          "name": "EnvMaster for Mac: Environment Variables Without Commands",
-          "description": "EnvMaster is a Mac app for environment variables. Add them in a window, load shared values in new zsh terminals, and keep each project in its own group.",
+          "name": "EnvMaster: Environment Variables for Windows and macOS",
+          "description": "Manage Windows and macOS environment variables in a graphical app. Keep project settings in groups and enter API keys locally.",
           "inLanguage": "en",
           "isPartOf": { "@id": "https://jarvis2018.github.io/envmaster/#website" },
           "about": { "@id": "https://jarvis2018.github.io/envmaster/#app" },
           "primaryImageOfPage": "https://jarvis2018.github.io/envmaster/assets/envmaster-app.png",
-          "dateModified": "2026-12-10",
+          "dateModified": "2026-12-15",
           "speakable": {
             "@type": "SpeakableSpecification",
             "cssSelector": [".lead", ".faq-answer"]
@@ -125,15 +125,15 @@
               "name": "What is EnvMaster?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "EnvMaster is a macOS app for managing environment variables. You add, find, and edit them in a window instead of typing shell commands."
+                "text": "EnvMaster is a graphical environment variable manager for Windows and macOS. Add, find, and edit variables in a window and group them by project."
               }
             },
             {
               "@type": "Question",
-              "name": "How do I set environment variables on a Mac without editing .zshrc?",
+              "name": "How do new terminals pick up my global variables?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Open EnvMaster, add variables under Global variables, and turn on Load in Terminal. New zsh sessions then read those values, including after you quit EnvMaster."
+                "text": "On Windows, EnvMaster saves variables to your user environment. Reopen terminals or apps from the Start menu. On macOS, turn on Load in Terminal to make new zsh sessions load your saved values."
               }
             },
             {
@@ -141,7 +141,7 @@
               "name": "What is the difference between global variables and groups?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Global variables are shared settings for your macOS user. Groups store a separate set of values for each project or environment. When a name matches, the group value wins."
+                "text": "Global variables are settings shared across your user account. Groups store a separate set of values for each project or environment. When a name matches, the group value wins."
               }
             },
             {
@@ -149,7 +149,7 @@
               "name": "How do I open a terminal that already has a group's variables?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Select the group in EnvMaster and click Open in Terminal. The new window loads that group, and its values override matching global variables."
+                "text": "Select the group, then choose Open PowerShell on Windows or Open in Terminal on macOS. The new session loads the group's values, which take precedence over matching global variables."
               }
             },
             {
@@ -157,15 +157,15 @@
               "name": "How do I keep an API key out of an AI chat?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Install the EnvMaster AI skill. Your assistant confirms the variable name and group, then opens a window on your Mac. You type and save the key there, so it is not stored in the chat history."
+                "text": "Install the EnvMaster AI skill. Your assistant confirms the variable name and group, then opens the app's local input window for you to enter and save the key outside the chat."
               }
             },
             {
               "@type": "Question",
-              "name": "Which Macs does EnvMaster support?",
+              "name": "Which systems are supported? Can I install offline on Windows?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "EnvMaster supports macOS 12 or later. The installer runs on both Apple silicon and Intel Macs."
+                "text": "EnvMaster supports Windows 10 and 11 (x64) and macOS 12 or later on Apple silicon and Intel. The Windows installer includes WebView2 for offline setup."
               }
             }
           ]
@@ -205,9 +205,9 @@
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <h1>Set environment variables <strong>without typing commands</strong></h1>
-          <p class="lead">EnvMaster is a macOS app for environment variables: add, find, and edit them in one window. Keep shared settings global, and open a terminal with the group you’ve saved for each project or environment.</p>
-          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/latest">Download for macOS</a>
-          <p class="fine">macOS 12+ · Apple silicon and Intel</p>
+          <p class="lead">Add, find, and edit environment variables on Windows and macOS. Keep shared settings global and open a terminal with the group you’ve saved for each project.</p>
+          <a class="button" href="#download">Download EnvMaster</a>
+          <p class="fine">Windows 10/11 x64 · macOS 12+</p>
         </div>
 
         <figure class="preview">
@@ -305,7 +305,7 @@
           </article>
           <article class="card">
             <h3>Reuse variables in new terminals</h3>
-            <p>Save settings under “Global variables” and click “Enable automatic loading.” New interactive zsh sessions will load the saved values automatically.</p>
+            <p>After saving on Windows, reopen terminals or apps from the Start menu. On macOS, choose “Enable automatic loading” to load saved values in new zsh sessions.</p>
           </article>
           <article class="card">
             <h3>Keep project environments separate</h3>
@@ -317,11 +317,11 @@
       <section class="section split" id="launch">
         <div>
           <h2>Open a terminal with the group you choose</h2>
-          <p class="section-lead">Select a group in EnvMaster and click “Open in Terminal.” The new window loads the group’s variables, so you can start your project as usual. Group values take precedence over matching global variables.</p>
+          <p class="section-lead">Select a group, then choose “Open PowerShell” on Windows or “Open in Terminal” on macOS. The new session loads the group’s values, which take precedence over matching global variables.</p>
         </div>
         <details class="example">
           <summary>Use a group in your IDE or a project script</summary>
-          <p>Click “Copy script prefix” and paste it before your usual startup command. This example uses Vite. Replace <code>GROUP_ID</code> with the group ID provided by the app.</p>
+          <p>Click “Copy script prefix” and paste it before your usual startup command. The example uses Vite on macOS. Replace <code>GROUP_ID</code> with the ID from the app. On Windows the copied prefix works with npm’s default shell, <code>cmd.exe</code>.</p>
           <pre><code>{
   "scripts": {
     "dev:envmaster": "'/Applications/EnvMaster.app/Contents/MacOS/envmaster' group-run 'GROUP_ID' -- vite"
@@ -332,8 +332,8 @@
 
       <section class="section split skill" id="agent">
         <div>
-          <h2>AI guides setup. You enter the key on your Mac.</h2>
-          <p class="section-lead">The EnvMaster skill guides your AI assistant to identify the variable, help you choose a group, and open the app’s input window. You enter and save the key on your Mac. <strong>Compared with sending the key to an AI assistant, entering it in EnvMaster reduces exposure by keeping it out of the chat history.</strong></p>
+          <h2>AI guides setup. You enter the key locally.</h2>
+          <p class="section-lead">The EnvMaster skill guides your AI assistant to identify the variable, help you choose a group, and open the app’s input window. You enter and save the key locally. <strong>Compared with sending the key to an AI assistant, entering it in EnvMaster reduces exposure by keeping it out of the chat history.</strong></p>
           <p class="skill-install">Install the skill for Codex and Claude Code from Settings → AI Skill.</p>
           <figure class="skill-example">
             <figcaption>Try this prompt</figcaption>
@@ -354,40 +354,46 @@
         <div class="faq">
           <div class="faq-item">
             <h3>What is EnvMaster?</h3>
-            <p class="faq-answer">EnvMaster is a macOS app for managing environment variables. You add, find, and edit them in a window instead of typing shell commands.</p>
+            <p class="faq-answer">EnvMaster is a graphical environment variable manager for Windows and macOS. Add, find, and edit variables in a window and group them by project.</p>
           </div>
           <div class="faq-item">
-            <h3>How do I set environment variables on a Mac without editing .zshrc?</h3>
-            <p class="faq-answer">Open EnvMaster, add variables under Global variables, and turn on Load in Terminal. New zsh sessions then read those values, including after you quit EnvMaster.</p>
+            <h3>How do new terminals pick up my global variables?</h3>
+            <p class="faq-answer">On Windows, EnvMaster saves variables to your user environment. Reopen terminals or apps from the Start menu. On macOS, turn on Load in Terminal to make new zsh sessions load your saved values.</p>
           </div>
           <div class="faq-item">
             <h3>What is the difference between global variables and groups?</h3>
-            <p class="faq-answer">Global variables are shared settings for your macOS user. Groups store a separate set of values for each project or environment. When a name matches, the group value wins.</p>
+            <p class="faq-answer">Global variables are settings shared across your user account. Groups store a separate set of values for each project or environment. When a name matches, the group value wins.</p>
           </div>
           <div class="faq-item">
             <h3>How do I open a terminal that already has a group's variables?</h3>
-            <p class="faq-answer">Select the group in EnvMaster and click Open in Terminal. The new window loads that group, and its values override matching global variables.</p>
+            <p class="faq-answer">Select the group, then choose Open PowerShell on Windows or Open in Terminal on macOS. The new session loads the group's values, which take precedence over matching global variables.</p>
           </div>
           <div class="faq-item">
             <h3>How do I keep an API key out of an AI chat?</h3>
-            <p class="faq-answer">Install the EnvMaster AI skill. Your assistant confirms the variable name and group, then opens a window on your Mac. You type and save the key there, so it is not stored in the chat history.</p>
+            <p class="faq-answer">Install the EnvMaster AI skill. Your assistant confirms the variable name and group, then opens the app's local input window for you to enter and save the key outside the chat.</p>
           </div>
           <div class="faq-item">
-            <h3>Which Macs does EnvMaster support?</h3>
-            <p class="faq-answer">EnvMaster supports macOS 12 or later. The installer runs on both Apple silicon and Intel Macs.</p>
+            <h3>Which systems are supported? Can I install offline on Windows?</h3>
+            <p class="faq-answer">EnvMaster supports Windows 10 and 11 (x64) and macOS 12 or later on Apple silicon and Intel. The Windows installer includes WebView2 for offline setup.</p>
           </div>
         </div>
       </section>
 
-      <section class="section download" id="download">
-        <div>
-          <h2>Download EnvMaster</h2>
-          <p class="section-lead">macOS 12 or later · Apple silicon and Intel</p>
+      <section class="section" id="download">
+        <h2>Download EnvMaster</h2>
+        <div class="cards download-cards">
+          <article class="card">
+            <h3>Windows 10 / 11 (x64)</h3>
+            <p>Run the .exe to install for your Windows account. WebView2 is included for offline installation.</p>
+            <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/latest/download/EnvMaster-windows-x64.exe">Download for Windows</a>
+          </article>
+          <article class="card">
+            <h3>macOS 12 or later</h3>
+            <p>For Apple silicon and Intel. Open the .dmg and drag EnvMaster into Applications.</p>
+            <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/latest/download/EnvMaster-macos-universal.dmg">Download for macOS</a>
+          </article>
         </div>
-        <div class="download-actions">
-          <a class="button" href="https://github.com/Jarvis2018/envmaster-releases/releases/latest">Download universal installer</a>
-          <a class="release-link" href="https://github.com/Jarvis2018/envmaster-releases/releases">Release history</a>
-        </div>
+        <a class="release-link" href="https://github.com/Jarvis2018/envmaster-releases/releases">Release history</a>
       </section>
     </div>
   </main>
@@ -400,7 +406,7 @@
         <a href="https://github.com/Jarvis2018/envmaster-releases/releases">Releases</a>
         <a href="https://github.com/Jarvis2018/envmaster">Source</a>
       </nav>
-      <p>EnvMaster · environment variables for macOS</p>
+      <p>EnvMaster · environment variables for Windows and macOS</p>
     </div>
   </footer>
   <script src="../site.js"></script>

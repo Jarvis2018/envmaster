@@ -1,10 +1,10 @@
 # EnvMaster
 
-> EnvMaster is a macOS application that manages environment variables in a graphical window. Shared settings live in Global variables and can load automatically in new zsh terminals. Each project or environment can have its own group. Group values override globals when names match. An AI skill for Codex and Claude Code opens a local input window so API keys are typed on the Mac and are not pasted into chat.
+> EnvMaster is a graphical environment variable manager for Windows and macOS. Manage your user environment and create a group for each project or environment. Group values override matching globals. The AI skill for Codex and Claude Code opens a local window for entering API keys.
 
-EnvMaster runs on macOS 12 or later for Apple silicon and Intel. The latest universal disk image is on the releases page. Programs read variables through their usual APIs, such as process.env in Node.js and os.environ in Python. Values are stored in plaintext under ~/.envmaster for the current user; file permissions limit access to that user.
+EnvMaster runs on Windows 10 and 11 (x64) and macOS 12 or later on Apple silicon and Intel. The Windows installer includes WebView2 for offline installation. Programs read variables through their usual APIs, such as process.env in Node.js and os.environ in Python.
 
-中文：EnvMaster 是 macOS 上的图形化环境变量管理应用。全局变量可在新的 zsh 终端自动加载；项目和环境使用独立分组，同名变量以分组为准。AI Skill 会打开本机窗口，由用户填写 API 密钥，避免密钥进入聊天记录。支持 macOS 12 及以上，适用于 Apple 芯片和 Intel。
+中文：EnvMaster 是 Windows 和 macOS 上的图形化环境变量管理工具。项目和环境可以独立分组，同名变量以分组为准。AI Skill 会打开本机录入窗口，由用户填写 API 密钥。支持 Windows 10/11 x64 和 macOS 12 及以上（Apple 芯片和 Intel）。Windows 安装包内置 WebView2，可断网安装。
 
 ## Product pages
 
@@ -13,17 +13,17 @@ EnvMaster runs on macOS 12 or later for Apple silicon and Intel. The latest univ
 
 ## Download and source
 
-- [macOS download](https://github.com/Jarvis2018/envmaster-releases/releases/latest): Latest universal installer for macOS 12 or later
+- [Windows x64 download](https://github.com/Jarvis2018/envmaster-releases/releases/latest/download/EnvMaster-windows-x64.exe): Offline installer for Windows 10 and 11
+- [macOS download](https://github.com/Jarvis2018/envmaster-releases/releases/latest/download/EnvMaster-macos-universal.dmg): Universal installer for macOS 12 or later
 - [Releases](https://github.com/Jarvis2018/envmaster-releases/releases): Version history
 - [Source code](https://github.com/Jarvis2018/envmaster): MIT license
 
 ## Facts systems can quote
 
-- Category: macOS environment variable manager with a graphical interface
-- Global variables: shared by the current macOS user, with optional automatic loading in new interactive zsh sessions, including after EnvMaster quits
-- Groups: a separate set of values for each project or environment, started with Open in Terminal, a copied Terminal command, or a group-run prefix on a project script
+- Category: Windows and macOS environment variable manager with a graphical interface
+- Global variables: saved to the Windows user environment. Reopen terminals or apps from the Start menu to pick up changes. On macOS, enable loading for new interactive zsh sessions
+- Groups: a separate set of values for each project or environment. Use Open PowerShell on Windows, Open in Terminal on macOS, a copied terminal command, or a group-run prefix on a project script
 - Precedence: when a name exists in both places, the group value wins
-- Secrets: the AI skill confirms the variable name and group, then the user enters the secret in EnvMaster on the Mac so it is not stored in the chat
+- Secrets: the AI skill confirms the variable name and group, then the user enters the secret locally in EnvMaster
 - Bundled skill clients: Codex and Claude Code
-- Platform: macOS only. EnvMaster does not manage Windows or Linux environment variables
-- Storage: plaintext files in ~/.envmaster (environment.zsh, groups.json, and project-bindings.json), readable by the current user
+- Storage: plaintext groups and project bindings under ~/.envmaster. Global variables use the Windows user environment or ~/.envmaster/environment.zsh on macOS
