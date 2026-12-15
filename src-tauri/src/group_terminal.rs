@@ -72,13 +72,18 @@ fn run_windows_program(
     group_id: &str,
 ) -> io::Result<i32> {
     let result = command.status();
-    if Path::new(program).extension().is_none()
+    let program_path = Path::new(program);
+    if program_path.extension().is_none()
         && matches!(&result, Err(error) if error.kind() == io::ErrorKind::NotFound)
     {
         // Rust looks for .exe by default. npm and its project tools often use .cmd.
         for extension in [".com", ".bat", ".cmd"] {
             let mut candidate = program.to_owned();
             candidate.push(extension);
+            // With an explicit path, cmd.exe can start even when the batch file is missing.
+            if program_path.file_name() != Some(program) && !Path::new(&candidate).is_file() {
+                continue;
+            }
             match Command::new(candidate)
                 .args(args)
                 .envs(values)
