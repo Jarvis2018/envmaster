@@ -12,7 +12,10 @@ const MAX_FEED_BYTES: u64 = 64 * 1024;
 struct Manifest {
     version: String,
     minimum_supported_version: Option<String>,
+    #[cfg(not(windows))]
     download_url: String,
+    #[cfg(windows)]
+    windows_download_url: Option<String>,
     #[serde(default)]
     notes: String,
 }
@@ -51,11 +54,14 @@ pub async fn check_app_update(app: tauri::AppHandle) -> Result<Option<Release>, 
 #[tauri::command]
 pub fn open_update_download(download_url: String) -> Result<(), String> {
     let url = installer_url(&download_url)?;
-    let status = Command::new("/usr/bin/open")
+    #[cfg(windows)]
+    let opened = crate::windows::open_url(url.as_str());
+    #[cfg(not(windows))]
+    let opened = Command::new("/usr/bin/open")
         .arg(url.as_str())
         .status()
-        .map_err(|_| "无法打开下载地址。")?;
-    if status.success() {
+        .is_ok_and(|status| status.success());
+    if opened {
         Ok(())
     } else {
         Err("无法打开下载地址。".into())
@@ -63,7 +69,18 @@ pub fn open_update_download(download_url: String) -> Result<(), String> {
 }
 
 fn fetch_manifest(url: &Url) -> Result<Vec<u8>, String> {
-    let mut fetch = Command::new("/usr/bin/curl")
+    #[cfg(windows)]
+    let mut command = {
+        use std::os::windows::process::CommandExt;
+        use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+
+        let mut command = Command::new(crate::windows::system_program("curl.exe"));
+        command.creation_flags(CREATE_NO_WINDOW);
+        command
+    };
+    #[cfg(not(windows))]
+    let mut command = Command::new("/usr/bin/curl");
+    let mut fetch = command
         .args([
             "--disable",
             "--globoff",
@@ -127,13 +144,17 @@ fn gist_url(value: &str) -> Result<Url, String> {
 }
 
 fn installer_url(value: &str) -> Result<Url, String> {
+    #[cfg(windows)]
+    const EXTENSION: &str = ".exe";
+    #[cfg(not(windows))]
+    const EXTENSION: &str = ".dmg";
     validated_url(value, "github.com")
         .filter(|url| {
             let path: Vec<_> = url.path().split('/').skip(1).collect();
             matches!(path.as_slice(), [owner, repo, "releases", "download", tag, file]
-                if !owner.is_empty() && !repo.is_empty() && !tag.is_empty() && file.ends_with(".dmg"))
+                if !owner.is_empty() && !repo.is_empty() && !tag.is_empty() && file.ends_with(EXTENSION))
         })
-        .ok_or_else(|| "安装包地址须为 GitHub Releases 的 HTTPS DMG 下载地址。".into())
+        .ok_or_else(|| "安装包地址须为 GitHub Releases 上与当前系统匹配的 HTTPS 下载地址。".into())
 }
 
 fn release_for(current: &Version, manifest: Manifest) -> Result<Option<Release>, String> {
@@ -153,7 +174,13 @@ fn release_for(current: &Version, manifest: Manifest) -> Result<Option<Release>,
     if !version.cmp_precedence(current).is_gt() {
         return Ok(None);
     }
-    let download_url = installer_url(&manifest.download_url)?.into();
+    #[cfg(windows)]
+    let Some(download_url) = manifest.windows_download_url else {
+        return Ok(None);
+    };
+    #[cfg(not(windows))]
+    let download_url = manifest.download_url;
+    let download_url = installer_url(&download_url)?.into();
     Ok(Some(Release {
         version: manifest.version,
         download_url,
@@ -166,15 +193,21 @@ fn release_for(current: &Version, manifest: Manifest) -> Result<Option<Release>,
 mod tests {
     use super::*;
 
+    #[cfg(windows)]
+    const ASSET: &str = "https://github.com/sample/envmaster/releases/download/v0.2.10/EnvMaster.exe";
+    #[cfg(not(windows))]
+    const ASSET: &str = "https://github.com/sample/envmaster/releases/download/v0.2.10/EnvMaster.dmg";
+
     fn release(current: &str, minimum: Option<&str>) -> Result<Option<Release>, String> {
         release_for(
             &Version::parse(current).unwrap(),
             Manifest {
                 version: "0.2.10".into(),
                 minimum_supported_version: minimum.map(str::to_owned),
-                download_url:
-                    "https://github.com/sample/envmaster/releases/download/v0.2.10/EnvMaster.dmg"
-                        .into(),
+                #[cfg(not(windows))]
+                download_url: ASSET.into(),
+                #[cfg(windows)]
+                windows_download_url: Some(ASSET.into()),
                 notes: "修复问题".into(),
             },
         )
@@ -200,10 +233,7 @@ mod tests {
             "https://gist.githubusercontent.com.example.com/user/abcd/raw/update.json"
         )
         .is_err());
-        assert!(installer_url(
-            "https://github.com/user/repo/releases/download/v0.3.0/EnvMaster.dmg"
-        )
-        .is_ok());
+        assert!(installer_url(ASSET).is_ok());
         assert!(installer_url("https://github.com/user/repo/issues/1").is_err());
         assert!(installer_url("file:///Applications/EnvMaster.app").is_err());
     }

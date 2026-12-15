@@ -32,17 +32,22 @@ const zh = {
   rename: "重命名",
   delete: "删除",
   globalDescription: "为当前 macOS 用户管理默认加载的变量。",
+  windowsGlobalDescription: "管理当前 Windows 用户的环境变量。保存后，从开始菜单重新打开终端和应用即可读取新配置。",
   groupDescription: "从终端或项目脚本启动程序时加载这组变量。",
   groupLaunch: "分组启动",
   groupLaunchDescription: "启动时读取本组的最新变量。同名变量优先使用本组的值。",
   copyScript: "复制脚本前缀",
   copyScriptHint: "把复制的内容贴到项目配置（package.json）的启动命令前，让项目启动时用上这组变量。",
   copyTerminal: "复制终端命令",
+  copyPowerShell: "复制 PowerShell 命令",
+  windowsCopyTerminalHint: "将命令粘贴到 PowerShell，按回车打开分组会话。",
   copyTerminalHint: "把复制的命令粘贴到已有的终端，按回车加载这组变量。",
   openTerminal: "在终端打开",
+  openPowerShell: "打开 PowerShell",
   openTerminalHint: "直接打开一个新终端，并自动加载这组变量。",
   scriptCopied: "已复制前缀，请粘贴到 package.json 的启动命令前",
   terminalCopied: "命令已复制，可粘贴到终端运行",
+  windowsTerminalCopied: "命令已复制，可粘贴到 PowerShell 运行",
   terminalLoading: "终端加载",
   terminalLoadingDescription: "启用后，新开的 zsh 会读取最新保存的全局变量，EnvMaster 退出后仍有效。",
   enabled: "已启用",
@@ -134,17 +139,22 @@ const en: typeof zh = {
   rename: "Rename",
   delete: "Delete",
   globalDescription: "Manage the variables loaded by default for your macOS account.",
+  windowsGlobalDescription: "Manage your Windows user environment variables. Reopen terminals and apps from the Start menu after saving.",
   groupDescription: "Load these variables when you start a program from Terminal or a project script.",
   groupLaunch: "Launch with group",
   groupLaunchDescription: "Launches use the latest values from this group. Group values take precedence when names match.",
   copyScript: "Copy script prefix",
   copyScriptHint: "Paste this before the start command in your project's package.json to load this group's variables when the project starts.",
   copyTerminal: "Copy Terminal command",
+  copyPowerShell: "Copy PowerShell command",
+  windowsCopyTerminalHint: "Paste the command into PowerShell and press Enter to start a group session.",
   copyTerminalHint: "Paste the command into an open Terminal window and press Return to load this group's variables.",
   openTerminal: "Open in Terminal",
+  openPowerShell: "Open PowerShell",
   openTerminalHint: "Open a new Terminal window with this group's variables already loaded.",
   scriptCopied: "Prefix copied. Paste it before the start command in package.json.",
   terminalCopied: "Command copied. Paste it into Terminal to run it.",
+  windowsTerminalCopied: "Command copied. Paste it into PowerShell to run it.",
   terminalLoading: "Load in Terminal",
   terminalLoadingDescription: "New zsh sessions will load the latest saved global variables, even after you quit EnvMaster.",
   enabled: "Enabled",
@@ -206,7 +216,7 @@ export const messages = { "zh-CN": zh, en };
 export type Language = keyof typeof messages;
 export type Messages = typeof zh;
 export type ToastMessage =
-  | "scriptCopied" | "terminalCopied" | "terminalLoadingEnabled"
+  | "scriptCopied" | "terminalCopied" | "windowsTerminalCopied" | "terminalLoadingEnabled"
   | "terminalLoadingDisabled" | "variableDeleted" | "variableSaved";
 
 export const languagePreferenceKey = "envmaster.language";

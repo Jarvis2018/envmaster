@@ -96,11 +96,10 @@ pub fn keys(id: &str) -> Result<Vec<String>, String> {
 }
 
 pub fn get(id: &str, key: &str) -> Result<String, String> {
-    Store::open()?
-        .find(id)?
-        .variables
-        .get(key)
-        .cloned()
+    let store = Store::open()?;
+    let variables = &store.find(id)?.variables;
+    crate::agent_variables::matching_key(variables, key)
+        .map(|key| variables[key].clone())
         .ok_or_else(|| VARIABLE_NOT_FOUND.to_owned())
 }
 
@@ -125,9 +124,10 @@ pub fn set(
 pub fn delete_variable(id: &str, key: &str) -> Result<Vec<String>, String> {
     let mut store = Store::open()?;
     let group = store.find_mut(id)?;
-    if group.variables.remove(key).is_none() {
-        return Err(VARIABLE_NOT_FOUND.into());
-    }
+    let key = crate::agent_variables::matching_key(&group.variables, key)
+        .ok_or(VARIABLE_NOT_FOUND)?
+        .to_owned();
+    group.variables.remove(&key);
     let keys = group.variables.keys().cloned().collect();
     store.save()?;
     Ok(keys)
@@ -142,23 +142,36 @@ pub fn values(id: &str) -> Result<BTreeMap<String, String>, String> {
 
 impl GroupData {
     fn set(&mut self, original_key: Option<&str>, key: &str, value: &str) -> Result<(), String> {
+        use crate::agent_variables::matching_key;
+
         validate_variable(key, value)?;
-        if original_key != Some(key) && self.variables.contains_key(key) {
+        let original = original_key.and_then(|name| matching_key(&self.variables, name));
+        if original_key.is_some() && original.is_none() {
+            return Err(VARIABLE_NOT_FOUND.into());
+        }
+        if matching_key(&self.variables, key).is_some_and(|existing| Some(existing) != original) {
             return Err("这个变量已存在。".into());
         }
-        if let Some(original_key) = original_key {
-            if self.variables.remove(original_key).is_none() {
-                return Err(VARIABLE_NOT_FOUND.into());
-            }
+        if let Some(original) = original.map(str::to_owned) {
+            self.variables.remove(&original);
         }
         self.variables.insert(key.to_owned(), value.to_owned());
         Ok(())
     }
 
     fn validate_values(&self) -> Result<(), String> {
+        #[cfg(windows)]
+        let mut previous: Vec<&str> = Vec::new();
         for (key, value) in &self.variables {
             validate_variable(key, value)
                 .map_err(|error| format!("请编辑分组变量 {key:?} 后重试。{error}"))?;
+            #[cfg(windows)]
+            {
+                if previous.iter().any(|other| crate::windows::same_name(other, key)) {
+                    return Err(format!("请编辑分组变量 {key:?} 后重试。Windows 变量名不区分大小写。"));
+                }
+                previous.push(key);
+            }
         }
         Ok(())
     }
@@ -350,9 +363,12 @@ mod tests {
         assert_eq!(store.find("a").unwrap().group.name, "A");
         let first = store.find_mut("a").unwrap();
         assert_eq!(first.variables["TOKEN"], "one\n'quote'");
-        let error = first.validate_values().unwrap_err();
-        assert!(error.contains("OLD-NAME"));
-        assert!(!error.contains("old secret"));
+        #[cfg(not(windows))]
+        {
+            let error = first.validate_values().unwrap_err();
+            assert!(error.contains("OLD-NAME"));
+            assert!(!error.contains("old secret"));
+        }
         first
             .set(Some("OLD-NAME"), "OLD_NAME", "old secret")
             .unwrap();

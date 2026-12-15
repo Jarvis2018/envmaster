@@ -1,0 +1,26 @@
+{
+  "build": {
+    "features": ["windows-cli"]
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "EnvMaster",
+        "width": 900,
+        "height": 580,
+        "minWidth": 680,
+        "minHeight": 400
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["nsis"],
+    "windows": {
+      "webviewInstallMode": { "type": "offlineInstaller", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "SimpChinese"]
+      }
+    }
+  }
+}

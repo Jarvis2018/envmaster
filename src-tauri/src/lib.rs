@@ -6,7 +6,11 @@ mod files;
 mod group_terminal;
 mod groups;
 mod updates;
+#[cfg_attr(windows, path = "windows_user_env.rs")]
 mod user_env;
+#[cfg(windows)]
+mod windows;
+#[cfg(not(windows))]
 mod zsh_integration;
 
 #[tauri::command]
@@ -34,11 +38,13 @@ fn delete_user_env(key: String) -> Result<Vec<String>, String> {
 }
 
 #[tauri::command]
+#[cfg(not(windows))]
 fn zsh_integration_status() -> Result<zsh_integration::IntegrationStatus, String> {
     zsh_integration::status()
 }
 
 #[tauri::command]
+#[cfg(not(windows))]
 fn set_zsh_integration(enabled: bool) -> Result<zsh_integration::IntegrationStatus, String> {
     zsh_integration::configure(enabled)
 }
@@ -101,7 +107,12 @@ async fn open_group_terminal(group_id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn copy_text(text: String) -> Result<(), String> {
+fn copy_text(window: tauri::WebviewWindow, text: String) -> Result<(), String> {
+    #[cfg(windows)]
+    return windows::copy_text(window.hwnd().map_err(|error| error.to_string())?.0, &text);
+
+    #[cfg(not(windows))]
+    let _ = window;
     #[cfg(target_os = "macos")]
     {
         use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
@@ -115,8 +126,9 @@ fn copy_text(text: String) -> Result<(), String> {
             return Ok(());
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", windows)))]
     let _ = text;
+    #[cfg(not(windows))]
     Err("写入剪贴板失败。".into())
 }
 
@@ -186,7 +198,9 @@ pub fn run() {
             get_user_env,
             set_user_env,
             delete_user_env,
+            #[cfg(not(windows))]
             zsh_integration_status,
+            #[cfg(not(windows))]
             set_zsh_integration,
             list_groups,
             create_group,

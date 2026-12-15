@@ -37,7 +37,7 @@ pub(crate) fn check(
             validate_variable(name, "")?;
             Ok(VariableStatus {
                 name: (*name).to_owned(),
-                status: status(variables.get(*name)),
+                status: status(matching_key(variables, name).and_then(|key| variables.get(key))),
             })
         })
         .collect()
@@ -48,11 +48,27 @@ pub(crate) fn requested_entry<'a>(
     name: &'a str,
 ) -> Result<Option<&'a str>, String> {
     validate_variable(name, "")?;
-    match status(variables.get(name)) {
+    match status(matching_key(variables, name).and_then(|key| variables.get(key))) {
         Status::Configured => Err("这个变量已存在。".into()),
         Status::Empty => Ok(Some(name)),
         Status::Missing => Ok(None),
     }
+}
+
+pub(crate) fn matching_key<'a>(
+    variables: &'a BTreeMap<String, String>,
+    name: &str,
+) -> Option<&'a str> {
+    if let Some((key, _)) = variables.get_key_value(name) {
+        return Some(key);
+    }
+    #[cfg(windows)]
+    return variables
+        .keys()
+        .find(|key| crate::windows::same_name(key, name))
+        .map(String::as_str);
+    #[cfg(not(windows))]
+    None
 }
 
 fn status(value: Option<&String>) -> Status {

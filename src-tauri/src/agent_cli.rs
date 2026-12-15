@@ -111,6 +111,8 @@ fn open_input(group_id: Option<&str>, name: &str) -> Result<(), String> {
         user_env::data_dir()?
     };
     let executable = std::env::current_exe().map_err(open_error)?;
+    #[cfg(windows)]
+    let executable = executable.with_file_name("envmaster.exe");
     let arguments = std::iter::once(crate::agent_input::COMMAND)
         .chain(group_id)
         .chain(std::iter::once(name));

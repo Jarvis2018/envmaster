@@ -1,17 +1,19 @@
 ---
 name: envmaster
-description: Guide users through local environment variable setup on macOS with EnvMaster. Identify variable names, choose an appropriate scope, and open the local entry window so users can enter API keys themselves. Also use to check configuration status or add known non-secret settings.
+description: Guide users through local environment variable setup on Windows and macOS with EnvMaster. Identify variable names, choose an appropriate scope, and open the local entry window so users can enter API keys themselves. Also use to check configuration status or add known non-secret settings.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # EnvMaster
 
-Use `envmaster` from PATH or
-`/Applications/EnvMaster.app/Contents/MacOS/envmaster` for a standard macOS
-installation. Use the actual project directory for project commands. If the
-app is installed elsewhere, use its executable path. Run `agent --help` when
-checking which commands an older install supports.
+On Windows, use `envmaster-cli.exe` from PATH or run the CLI from the install
+directory, normally `& "$env:LOCALAPPDATA\EnvMaster\envmaster-cli.exe"` in
+PowerShell. On macOS, use `envmaster` from PATH or
+`/Applications/EnvMaster.app/Contents/MacOS/envmaster`. Use the actual project
+directory for project commands and the actual executable path for custom
+installations. Run `agent --help` when checking which commands an older install
+supports.
 
 ## Guide the user to the entry window
 
@@ -47,9 +49,11 @@ checking which commands an older install supports.
 4. **Confirm and continue.** After the user says they saved, check the same
    name and scope again. `configured` means EnvMaster saved a non-empty value.
    For local use, give the user their existing start command prefixed with
-   `envmaster project-run --` (using the executable path if needed), or tell
-   them how to open the selected group in Terminal. Global variables load in
-   new interactive zsh sessions when terminal loading is enabled.
+   `project-run --` using the platform's EnvMaster CLI, or tell them how to
+   open the selected group from EnvMaster. Windows global variables are user
+   environment variables. Open a new terminal from the Start menu to load
+   changes. On macOS, global variables load in new interactive zsh sessions
+   when terminal loading is enabled.
 
 For example, “I want to test sending email locally. Open EnvMaster so I can
 enter the API key” may omit the service and project group. If the project

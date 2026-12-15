@@ -6,6 +6,8 @@ import { errorMessage, localizedError } from "./commandErrors";
 import { useAppUpdates } from "./useAppUpdates";
 import "./App.css";
 
+const isWindows = navigator.userAgent.includes("Windows");
+
 interface IntegrationStatus {
   enabled: boolean;
   path: string;
@@ -288,6 +290,7 @@ export default function App() {
   }, [groupId, loadAttempt]);
 
   useEffect(() => {
+    if (isWindows) return;
     let current = true;
     invoke<IntegrationStatus>("zsh_integration_status")
       .then((status) => { if (current) setIntegration(status); })
@@ -471,7 +474,7 @@ export default function App() {
     void run(async () => {
       const text = await invoke<string>("group_terminal_command", { groupId: group.id, forScript });
       await invoke("copy_text", { text });
-      flash(forScript ? "scriptCopied" : "terminalCopied");
+      flash(forScript ? "scriptCopied" : isWindows ? "windowsTerminalCopied" : "terminalCopied");
     });
   }
 
@@ -613,12 +616,12 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      <header className="titlebar">
+    <div className={isWindows ? "app app-native-titlebar" : "app"}>
+      {!isWindows && <header className="titlebar">
         <div className="window-drag-region" data-tauri-drag-region="" aria-hidden="true" />
         <img className="logo-mark" src="/logo.svg" width="18" height="18" alt="" draggable={false} />
         <span>EnvMaster</span>
-      </header>
+      </header>}
       <aside className="sidebar" aria-label={t.scope}>
         <nav className="scope-nav" aria-label={t.scopeNav}>
           <button
@@ -699,7 +702,7 @@ export default function App() {
         <section className="content-header" aria-labelledby="main-title">
           <div className="content-heading">
             <h1 id="main-title" title={activeGroup?.name}>{activeGroup?.name ?? t.global}</h1>
-            <p>{activeGroup ? t.groupDescription : t.globalDescription}</p>
+            <p>{activeGroup ? t.groupDescription : isWindows ? t.windowsGlobalDescription : t.globalDescription}</p>
           </div>
         </section>
 
@@ -713,11 +716,11 @@ export default function App() {
             </div>
             <div className="group-actions group-launch-actions">
               <LaunchButton label={t.copyScript} hint={t.copyScriptHint} disabled={busy} onClick={() => copyGroupCommand(activeGroup, true)} />
-              <LaunchButton label={t.copyTerminal} hint={t.copyTerminalHint} disabled={busy} onClick={() => copyGroupCommand(activeGroup, false)} />
-              <LaunchButton label={t.openTerminal} hint={t.openTerminalHint} primary disabled={busy} onClick={() => openTerminal(activeGroup)} />
+              <LaunchButton label={isWindows ? t.copyPowerShell : t.copyTerminal} hint={isWindows ? t.windowsCopyTerminalHint : t.copyTerminalHint} disabled={busy} onClick={() => copyGroupCommand(activeGroup, false)} />
+              <LaunchButton label={isWindows ? t.openPowerShell : t.openTerminal} hint={t.openTerminalHint} primary disabled={busy} onClick={() => openTerminal(activeGroup)} />
             </div>
           </section>
-        ) : (
+        ) : !isWindows && (
           <section className="integration" aria-labelledby="integration-title">
             <div className="integration-details">
               <div className="integration-heading">

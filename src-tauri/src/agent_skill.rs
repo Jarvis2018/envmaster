@@ -8,7 +8,8 @@ use crate::files::{create_private, write_private};
 
 const SKILL: &[u8] = include_bytes!("../../skills/envmaster/SKILL.md");
 // Match the distributed file byte-for-byte before offering a replacement.
-const PREVIOUS_SKILL: &[u8] = include_bytes!("agent_skill/v0.1.0.md");
+const FIRST_SKILL: &[u8] = include_bytes!("agent_skill/v0.1.0.md");
+const PREVIOUS_SKILL: &[u8] = include_bytes!("agent_skill/v0.2.0.md");
 const DESTINATIONS: [(&str, &str); 2] = [
     ("Codex", ".agents/skills"),
     ("Claude Code", ".claude/skills"),
@@ -68,13 +69,15 @@ fn inspect(path: &Path) -> io::Result<SkillState> {
         Err(error) => return Err(error),
     };
     if !metadata.is_file()
-        || (metadata.len() != SKILL.len() as u64 && metadata.len() != PREVIOUS_SKILL.len() as u64)
+        || ![SKILL, PREVIOUS_SKILL, FIRST_SKILL]
+            .iter()
+            .any(|version| metadata.len() == version.len() as u64)
     {
         return Ok(SkillState::Conflict);
     }
     match fs::read(path)?.as_slice() {
         SKILL => Ok(SkillState::Installed),
-        PREVIOUS_SKILL if has_local_skill_path(path)? => Ok(SkillState::UpdateAvailable),
+        PREVIOUS_SKILL | FIRST_SKILL if has_local_skill_path(path)? => Ok(SkillState::UpdateAvailable),
         _ => Ok(SkillState::Conflict),
     }
 }

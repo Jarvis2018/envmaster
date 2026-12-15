@@ -4,6 +4,8 @@ use std::ffi::OsStr;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
+#[cfg(windows)]
+use std::{io, os::windows::process::CommandExt};
 
 pub(crate) const ACTIVE_GROUP: &str = "ENVMASTER_ACTIVE_GROUP";
 pub(crate) const SHELL_COMMAND: &str = "group-shell";
@@ -13,7 +15,7 @@ pub fn command(group_id: &str, for_script: bool) -> Result<String, String> {
     crate::groups::values(group_id)?;
     let application = application_path()?;
     if for_script {
-        let command = command_line(&application, RUN_COMMAND, group_id)?;
+        let command = script_command_line(&application, group_id)?;
         let prefix = format!("{command} -- ");
         let quoted = serde_json::to_string(&prefix).expect("a string can always be serialized");
         Ok(quoted[1..quoted.len() - 1].to_owned())
@@ -42,15 +44,53 @@ pub fn run_program(
         return Err("请先退出当前分组终端，再使用其他分组启动命令。".into());
     }
     let values = crate::groups::values(group_id)?;
+    #[cfg(windows)]
+    let args: Vec<_> = args.into_iter().map(|arg| arg.as_ref().to_owned()).collect();
     let mut command = Command::new(program);
-    command.args(args).envs(values).env(ACTIVE_GROUP, group_id);
+    #[cfg(windows)]
+    command.args(&args);
+    #[cfg(not(windows))]
+    command.args(args);
+    command.envs(&values).env(ACTIVE_GROUP, group_id);
 
     #[cfg(unix)]
     let result = Err(command.exec());
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    let result = run_windows_program(command, program, &args, &values, group_id);
+    #[cfg(not(any(unix, windows)))]
     let result = command.status().map(|status| status.code().unwrap_or(1));
 
     result.map_err(|error| format!("无法启动 {:?}：{error}", program))
+}
+
+#[cfg(windows)]
+fn run_windows_program(
+    mut command: Command,
+    program: &OsStr,
+    args: &[std::ffi::OsString],
+    values: &BTreeMap<String, String>,
+    group_id: &str,
+) -> io::Result<i32> {
+    let result = command.status();
+    if Path::new(program).extension().is_none()
+        && matches!(&result, Err(error) if error.kind() == io::ErrorKind::NotFound)
+    {
+        // Rust looks for .exe by default. npm and its project tools often use .cmd.
+        for extension in [".com", ".bat", ".cmd"] {
+            let mut candidate = program.to_owned();
+            candidate.push(extension);
+            match Command::new(candidate)
+                .args(args)
+                .envs(values)
+                .env(ACTIVE_GROUP, group_id)
+                .status()
+            {
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                status => return status.map(|status| status.code().unwrap_or(1)),
+            }
+        }
+    }
+    result.map(|status| status.code().unwrap_or(1))
 }
 
 #[cfg(target_os = "macos")]
@@ -87,28 +127,96 @@ pub fn open(group_id: &str) -> Result<(), String> {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+pub fn open(group_id: &str) -> Result<(), String> {
+    use windows_sys::Win32::System::Threading::CREATE_NEW_CONSOLE;
+
+    let values = crate::groups::values(group_id)?;
+    let environment = crate::windows::user_environment().map_err(terminal_error)?;
+    let mut shell = group_shell(group_id, &values);
+    shell
+        .env_clear()
+        .envs(environment)
+        .envs(&values)
+        .env(ACTIVE_GROUP, group_id);
+    if let Some(home) = dirs::home_dir() {
+        shell.current_dir(home);
+    }
+    shell
+        .creation_flags(CREATE_NEW_CONSOLE)
+        .spawn()
+        .map(|_| ())
+        .map_err(terminal_error)
+}
+
+#[cfg(windows)]
+fn terminal_error(error: io::Error) -> String {
+    format!("无法启动分组终端：{error}")
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 pub fn open(_group_id: &str) -> Result<(), String> {
     Err("当前系统无法从 EnvMaster 打开 macOS 终端。".into())
 }
 
 fn application_path() -> Result<PathBuf, String> {
-    std::env::current_exe().map_err(|error| format!("无法定位 EnvMaster：{error}"))
+    let application =
+        std::env::current_exe().map_err(|error| format!("无法定位 EnvMaster：{error}"))?;
+    #[cfg(windows)]
+    let application = application.with_file_name("envmaster-cli.exe");
+    Ok(application)
 }
 
 fn command_line(application: &Path, subcommand: &str, group_id: &str) -> Result<String, String> {
     let application = application
         .to_str()
         .ok_or("EnvMaster 的路径无法用于终端命令。")?;
+    #[cfg(windows)]
+    let prefix = "& ";
+    #[cfg(not(windows))]
+    let prefix = "";
     Ok(format!(
-        "{} {subcommand} {}",
+        "{prefix}{} {subcommand} {}",
         quote(application),
         quote(group_id)
     ))
 }
 
+#[cfg(not(windows))]
+fn script_command_line(application: &Path, group_id: &str) -> Result<String, String> {
+    command_line(application, RUN_COMMAND, group_id)
+}
+
+#[cfg(windows)]
+fn script_command_line(application: &Path, group_id: &str) -> Result<String, String> {
+    let application = application
+        .to_str()
+        .ok_or("EnvMaster 的路径无法用于终端命令。")?;
+    if [application, group_id]
+        .iter()
+        .any(|value| value.contains(['"', '%', '\r', '\n']) || value.ends_with('\\'))
+    {
+        return Err("EnvMaster 的路径或分组 ID 无法用于 Windows 脚本命令。".into());
+    }
+    Ok(format!("\"{application}\" {RUN_COMMAND} \"{group_id}\""))
+}
+
+#[cfg(not(windows))]
 fn quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
+}
+
+#[cfg(windows)]
+fn quote(value: &str) -> String {
+    let mut quoted = String::from("'");
+    for character in value.chars() {
+        if matches!(character, '\'' | '\u{2018}' | '\u{2019}') {
+            quoted.push(character);
+        }
+        quoted.push(character);
+    }
+    quoted.push('\'');
+    quoted
 }
 
 #[cfg(target_os = "macos")]
@@ -120,6 +228,7 @@ fn launcher(application: &Path, group_id: &str) -> Result<String, String> {
     ))
 }
 
+#[cfg(not(windows))]
 fn group_shell(group_id: &str, values: &BTreeMap<String, String>) -> Command {
     let mut shell = Command::new("/bin/zsh");
     shell
@@ -127,6 +236,36 @@ fn group_shell(group_id: &str, values: &BTreeMap<String, String>) -> Command {
         .envs(values)
         .env(ACTIVE_GROUP, group_id);
     shell
+}
+
+#[cfg(windows)]
+fn group_shell(group_id: &str, values: &BTreeMap<String, String>) -> Command {
+    let program = crate::windows::system_program(r"WindowsPowerShell\v1.0\powershell.exe");
+    let mut shell = Command::new(program);
+    shell
+        .args(["-NoLogo", "-NoProfile"])
+        .envs(values)
+        .env(ACTIVE_GROUP, group_id);
+    shell
+}
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+
+    #[test]
+    fn generates_commands_for_the_target_shell() {
+        let executable = Path::new(r"C:\User's Apps\EnvMaster\envmaster-cli.exe");
+        assert_eq!(
+            command_line(executable, SHELL_COMMAND, "fixture").unwrap(),
+            r"& 'C:\User''s Apps\EnvMaster\envmaster-cli.exe' group-shell 'fixture'"
+        );
+        assert_eq!(
+            script_command_line(executable, "fixture").unwrap(),
+            r#""C:\User's Apps\EnvMaster\envmaster-cli.exe" group-run "fixture""#
+        );
+        assert!(script_command_line(executable, "%variable%").is_err());
+    }
 }
 
 #[cfg(all(test, target_os = "macos"))]

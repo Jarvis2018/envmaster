@@ -4,12 +4,13 @@
 
 # EnvMaster
 
-**A macOS app for managing global and per-project environment variables.**
+**Manage global and per-project environment variables on Windows and macOS.**
 
 ![macOS 12 or later](https://img.shields.io/badge/macOS-12%2B-315a30)
+![Windows 10 and 11 x64](https://img.shields.io/badge/Windows-10%2F11%20x64-315a30)
 [![MIT License](https://img.shields.io/badge/license-MIT-315a30)](LICENSE)
 
-**[Website](https://jarvis2018.github.io/envmaster/)** · **[Download](https://github.com/Jarvis2018/envmaster-releases/releases/latest)** · **[Quick start](#quick-start)** · **[AI setup](#ai-setup)** · **[Development](#development)**
+**[Website](https://jarvis2018.github.io/envmaster/)** · **[macOS download](https://github.com/Jarvis2018/envmaster-releases/releases/latest)** · **[Windows](#windows-10-and-11-x64)** · **[AI setup](#ai-setup)** · **[Development](#development)**
 
 English · [简体中文](README.zh-CN.md)
 
@@ -20,6 +21,14 @@ English · [简体中文](README.zh-CN.md)
 </p>
 
 ## Quick start
+
+### Windows 10 and 11 (x64)
+
+1. Run `EnvMaster_*_x64-setup.exe` from the **EnvMaster-Windows-x64** artifact in the [Windows installer workflow](https://github.com/Jarvis2018/envmaster/actions/workflows/windows.yml), or build it using the instructions below. The installer embeds WebView2 for offline setup and installs for the current user.
+2. **Global variables** shows your Windows user environment variables. Saving writes to `HKEY_CURRENT_USER\Environment`. Reopen terminals and apps from the Start menu to pick up changes.
+3. Select a group and choose **Open PowerShell** to start a session with its variables. **Copy PowerShell command** works in an existing PowerShell session. **Copy script prefix** targets npm's default Windows script shell, `cmd.exe`.
+
+### macOS
 
 1. Download the universal `.dmg` from the [download page](https://github.com/Jarvis2018/envmaster-releases/releases/latest) and drag EnvMaster to **Applications**. It supports macOS 12 or later on Apple silicon and Intel.
 2. For settings you share across projects, add a variable under **Global variables**, select **Enable automatic loading**, and open a new zsh session. Loading continues after you quit EnvMaster.
@@ -51,6 +60,8 @@ For a shared project, keep the usual `dev` script and give each Mac its own grou
 <details>
 <summary>Set up variables from the command line</summary>
 
+On Windows, use `& "$env:LOCALAPPDATA\EnvMaster\envmaster-cli.exe"` in PowerShell in place of `"$em"` below. Adjust the path for a custom installation.
+
 ```sh
 em=/Applications/EnvMaster.app/Contents/MacOS/envmaster
 
@@ -76,7 +87,7 @@ em=/Applications/EnvMaster.app/Contents/MacOS/envmaster
 
 ## Local storage
 
-EnvMaster stores global variables in `environment.zsh`, groups in `groups.json`, and project bindings in `project-bindings.json`, all under `~/.envmaster`. Older project-based configurations are imported as groups. Values are stored in plaintext. File permissions restrict access to the current user, and tools running as that user can read the files or inherit the loaded variables.
+EnvMaster stores groups and project bindings in `groups.json` and `project-bindings.json` under `~/.envmaster` (`%USERPROFILE%\.envmaster` on Windows). Older project-based configurations are imported as groups. Global variables are stored in the Windows user environment or, on macOS, in `~/.envmaster/environment.zsh`. Values are stored in plaintext and can be read by tools with access to your account.
 
 ## Development
 
@@ -87,6 +98,8 @@ npm ci
 npm run tauri dev
 npm run tauri build
 ```
+
+On Windows, install Node.js with npm, Rust, WebView2, and the Microsoft C++ Build Tools with **Desktop development with C++**. Run `npm ci` and `npm run tauri build -- --target x86_64-pc-windows-msvc`. The installer is written to `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`. For `npm run tauri dev`, first run `npm run build` and `cargo build --manifest-path src-tauri/Cargo.toml --features windows-cli --bin envmaster-cli` if you want to run copied CLI commands.
 
 ## License
 

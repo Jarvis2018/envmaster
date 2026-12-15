@@ -1,0 +1,59 @@
+name: Windows installer
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'codex/release-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: npm ci
+      - run: npm run build
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml --features windows-cli --target x86_64-pc-windows-msvc
+      - run: npm run tauri build -- --target x86_64-pc-windows-msvc
+      - name: Install and run the packaged CLI
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe' | Select-Object -First 1
+          if (!$installer) { throw 'Windows installer was not built' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'EnvMaster smoke test'
+          $process = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$installDir" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installer exited with code $($process.ExitCode)" }
+          if (!(Test-Path (Join-Path $installDir 'envmaster.exe'))) { throw 'Missing GUI executable' }
+
+          $cli = Join-Path $installDir 'envmaster-cli.exe'
+          $group = & $cli agent create-group 'Windows smoke test' | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$group.id) { throw 'Could not create a group' }
+          & $cli agent bind $group.id
+          if ($LASTEXITCODE -ne 0) { throw 'Could not bind the group' }
+          & $cli agent set ENVMASTER_SMOKE_FIXTURE 'value & spaces'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not save a group variable' }
+
+          $program = Join-Path $installDir 'fixture program'
+          Set-Content -LiteralPath "$program.cmd" -Value @'
+          @echo off
+          if not "%ENVMASTER_SMOKE_FIXTURE%"=="value & spaces" exit /b 23
+          exit /b 0
+          '@
+          & $cli project-run -- $program
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged CLI did not pass group variables to the child program' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnvMaster-Windows-x64
+          path: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error

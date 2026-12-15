@@ -37,6 +37,8 @@ h1, h2, h3, p { margin: 0; }
   grid-template-columns: 196px minmax(0, 1fr);
 }
 
+.app-native-titlebar { grid-template-rows: minmax(0, 1fr); }
+
 .titlebar {
   grid-column: 1 / -1;
   position: relative;
